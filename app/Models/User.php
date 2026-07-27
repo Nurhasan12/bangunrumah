@@ -79,4 +79,17 @@ class User extends Authenticatable implements PasskeyUser
     {
         return $this->hasMany(Project::class, 'created_by');
     }
+
+    /**
+     * Apakah user ini boleh mengakses proyek?
+     * Admin: bisa semua proyek.
+     * Mandor: hanya proyek yang di-assign.
+     */
+    public function canAccessProject(Project $project): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+        return $this->projects()->where('projects.id', $project->id)->exists();
+    }
 }

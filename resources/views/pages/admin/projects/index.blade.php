@@ -2,24 +2,33 @@
 
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-            <h2 class="text-lg font-bold text-slate-800">Semua Proyek</h2>
-            <p class="text-xs text-slate-500 mt-0.5">{{ $projects->count() }} proyek terdaftar di sistem</p>
+            <h2 class="text-lg font-bold text-slate-800">
+                {{ auth()->user()->isMandor() ? 'Proyek Saya' : 'Semua Proyek' }}
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">{{ $projects->count() }} proyek terdaftar</p>
         </div>
+        @if(auth()->user()->isAdmin())
         <a href="{{ route('admin.projects.create') }}"
            class="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition-all shadow-sm">
             <i data-lucide="folder-plus" class="w-4 h-4"></i> Buat Proyek Baru
         </a>
+        @endif
     </div>
 
     @if ($projects->isEmpty())
         <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-16 text-center">
             <i data-lucide="building-2" class="w-10 h-10 text-slate-300 mx-auto mb-3"></i>
-            <h3 class="text-sm font-semibold text-slate-600 mb-1">Belum ada proyek</h3>
-            <p class="text-xs text-slate-400 mb-4">Buat proyek baru untuk mulai mengelola RAB, bahan, dan penggajian</p>
-            <a href="{{ route('admin.projects.create') }}"
-               class="inline-flex items-center gap-2 bg-primary-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl hover:bg-primary-700 transition-all">
-                <i data-lucide="plus" class="w-4 h-4"></i> Buat Proyek
-            </a>
+            @if(auth()->user()->isMandor())
+                <h3 class="text-sm font-semibold text-slate-600 mb-1">Belum ada proyek yang di-assign</h3>
+                <p class="text-xs text-slate-400">Hubungi admin untuk di-assign ke proyek</p>
+            @else
+                <h3 class="text-sm font-semibold text-slate-600 mb-1">Belum ada proyek</h3>
+                <p class="text-xs text-slate-400 mb-4">Buat proyek baru untuk mulai mengelola RAB, bahan, dan penggajian</p>
+                <a href="{{ route('admin.projects.create') }}"
+                   class="inline-flex items-center gap-2 bg-primary-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl hover:bg-primary-700 transition-all">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Buat Proyek
+                </a>
+            @endif
         </div>
     @else
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden" x-data="{ search: '', filterStatus: '' }">

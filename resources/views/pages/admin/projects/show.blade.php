@@ -74,10 +74,12 @@
                     <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Progress</div>
                     <div class="text-2xl font-bold text-primary-600">{{ $progress }}%</div>
                 </div>
+                @if(auth()->user()->isAdmin())
                 <a href="{{ route('admin.projects.edit', $project) }}"
                     class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 transition-all">
                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit
                 </a>
+                @endif
             </div>
         </div>
         <div class="mt-4">

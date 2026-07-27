@@ -109,6 +109,14 @@
                 <span>Tenaga Kerja</span>
             </a>
 
+            @if(auth()->user()?->isAdmin())
+            <a href="{{ route('admin.users.index') }}"
+                class="group flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all {{ request()->routeIs('admin.users.*') ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200' }}">
+                <i data-lucide="shield-check" class="w-4 h-4 shrink-0 transition-transform group-hover:scale-105"></i>
+                <span>Manajemen User</span>
+            </a>
+            @endif
+
             <div class="pt-4">
                 <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-500 px-2 mb-2">Lainnya</p>
             </div>

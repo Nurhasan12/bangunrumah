@@ -11,16 +11,30 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        $projects = Project::with(['workCategories.workItems', 'workCategories.materials'])
-            ->latest()
-            ->get();
+        $user = auth()->user();
 
-        $totalProyekAktif = $projects->where('status', 'berjalan')->count();
-        $totalAnggaran = $projects->sum('total_budget_estimate');
-        $totalPekerjaAktif = Worker::where('is_active', true)->count();
+        // Mandor hanya melihat proyek yang di-assign ke dia
+        $query = Project::with(['workCategories.workItems', 'workCategories.materials'])->latest();
+        if ($user->isMandor()) {
+            $query->whereHas('mandors', fn($q) => $q->where('users.id', $user->id));
+        }
+        $projects = $query->get();
 
-        // Calculate total terpakai across all projects
-        $totalJasaTerpakai = $projects->sum(fn($p) => $p->totalJasaTerpakai());
+        $totalProyekAktif   = $projects->where('status', 'berjalan')->count();
+        $totalAnggaran      = $projects->sum('total_budget_estimate');
+        $totalJasaTerpakai  = $projects->sum(fn($p) => $p->totalJasaTerpakai());
+
+        // Total pekerja aktif: admin lihat semua, mandor lihat pekerja di proyeknya saja
+        if ($user->isAdmin()) {
+            $totalPekerjaAktif = Worker::where('is_active', true)->count();
+        } else {
+            // Pekerja dari semua proyek yang di-assign ke mandor ini
+            $projectIds = $projects->pluck('id');
+            $totalPekerjaAktif = \App\Models\ProjectWorker::whereIn('project_id', $projectIds)
+                ->where('is_active', true)
+                ->distinct('worker_id')
+                ->count('worker_id');
+        }
 
         return view('pages.admin.dashboard', compact(
             'projects',

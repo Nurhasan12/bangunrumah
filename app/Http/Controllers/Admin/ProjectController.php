@@ -15,22 +15,32 @@ class ProjectController extends Controller
 {
     public function index()
     {
-        $projects = Project::with(['workCategories.workItems', 'workCategories.materials'])
-            ->latest()
-            ->get();
+        $user = auth()->user();
+        $query = Project::with(['workCategories.workItems', 'workCategories.materials'])->latest();
 
+        // Mandor hanya melihat proyek yang di-assign ke dia
+        if ($user->isMandor()) {
+            $query->whereHas('mandors', fn($q) => $q->where('users.id', $user->id));
+        }
+
+        $projects = $query->get();
         return view('pages.admin.projects.index', compact('projects'));
     }
 
     public function create()
     {
+        if (!auth()->user()->isAdmin()) {
+            abort(403, 'Hanya admin yang dapat membuat proyek.');
+        }
         $mandors = User::where('role', 'mandor')->get();
-
         return view('pages.admin.projects.create', compact('mandors'));
     }
 
     public function store(Request $request)
     {
+        if (!auth()->user()->isAdmin()) {
+            abort(403, 'Hanya admin yang dapat membuat proyek.');
+        }
         $validated = $request->validate([
             'name'            => 'required|string|max:255',
             'client_name'     => 'required|string|max:255',
@@ -63,6 +73,11 @@ class ProjectController extends Controller
 
     public function show(Project $project, Request $request)
     {
+        // Mandor hanya bisa lihat proyek yang di-assign ke dia
+        if (!auth()->user()->canAccessProject($project)) {
+            abort(403, 'Anda tidak memiliki akses ke proyek ini.');
+        }
+
         $project->load([
             'workCategories.workItems.progressLogs.updatedBy',
             'workCategories.materials',
@@ -177,6 +192,9 @@ class ProjectController extends Controller
 
     public function edit(Project $project)
     {
+        if (!auth()->user()->isAdmin()) {
+            abort(403, 'Hanya admin yang dapat mengedit proyek.');
+        }
         $mandors = User::where('role', 'mandor')->get();
         $selectedMandors = $project->mandors->pluck('id')->toArray();
 
@@ -185,6 +203,9 @@ class ProjectController extends Controller
 
     public function update(Request $request, Project $project)
     {
+        if (!auth()->user()->isAdmin()) {
+            abort(403, 'Hanya admin yang dapat memperbarui proyek.');
+        }
         $validated = $request->validate([
             'name'            => 'required|string|max:255',
             'client_name'     => 'required|string|max:255',
@@ -210,6 +231,9 @@ class ProjectController extends Controller
 
     public function destroy(Project $project)
     {
+        if (!auth()->user()->isAdmin()) {
+            abort(403, 'Hanya admin yang dapat menghapus proyek.');
+        }
         $project->delete();
 
         return redirect()->route('admin.projects.index')
