@@ -100,14 +100,12 @@
                                             $dStr = $dayObj->toDateString();
                                             $st = $grid['days_status'][$dStr]; // null, 'hadir', 'setengah_hari', or 'tidak_hadir'
                                             $selectColors = [
-                                                '' =>
-                                                    'bg-slate-50/80 text-slate-400 border-slate-200 font-normal',
+                                                '' => 'bg-slate-50/80 text-slate-400 border-slate-200 font-normal',
                                                 'hadir' =>
                                                     'bg-emerald-50 text-emerald-700 border-emerald-300 font-bold',
                                                 'setengah_hari' =>
                                                     'bg-amber-50 text-amber-700 border-amber-300 font-bold',
-                                                'tidak_hadir' =>
-                                                    'bg-rose-50 text-rose-700 border-rose-300 font-bold',
+                                                'tidak_hadir' => 'bg-rose-50 text-rose-700 border-rose-300 font-bold',
                                             ];
                                         @endphp
                                         <td
@@ -116,20 +114,18 @@
                                                 name="weekly_attendances[{{ $w->id }}][{{ $dStr }}]"
                                                 class="w-full rounded-lg border text-[11px] py-1.5 px-1 focus:outline-none focus:ring-1 focus:ring-primary-500 cursor-pointer text-center transition-colors {{ $selectColors[$st ?? ''] ?? $selectColors[''] }}">
                                                 <option value=""
-                                                    {{ is_null($st) || $st === '' ? 'selected' : '' }}>—
-                                                    Kosong —
+                                                    {{ is_null($st) || $st === '' ? 'selected' : '' }}> -
                                                 </option>
-                                                <option value="hadir"
-                                                    {{ $st === 'hadir' ? 'selected' : '' }}>Hadir
-                                                    (1.0)
+                                                <option value="hadir" {{ $st === 'hadir' ? 'selected' : '' }}>Hadir
+
                                                 </option>
                                                 <option value="setengah_hari"
                                                     {{ $st === 'setengah_hari' ? 'selected' : '' }}>½ Hari
-                                                    (0.5)
+
                                                 </option>
                                                 <option value="tidak_hadir"
                                                     {{ $st === 'tidak_hadir' ? 'selected' : '' }}>Tdk Hadir
-                                                    (0.0)
+
                                                 </option>
                                             </select>
                                         </td>
@@ -152,8 +148,7 @@
                                             <div class="space-y-0.5">
                                                 <div class="text-[10px] text-amber-600 font-semibold">Kasbon:
                                                     Rp {{ number_format($grid['kasbon_total']) }}</div>
-                                                <input type="number"
-                                                    name="kasbon_deduction[{{ $w->id }}]"
+                                                <input type="number" name="kasbon_deduction[{{ $w->id }}]"
                                                     value="{{ $grid['default_deduction'] }}" min="0"
                                                     max="{{ $grid['kasbon_total'] }}"
                                                     class="w-24 text-right rounded-lg border border-amber-300 bg-amber-50/60 px-2 py-1 text-xs font-bold text-red-600 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -234,8 +229,7 @@
                         <span
                             class="bg-emerald-500/30 text-emerald-200 px-2 py-0.5 rounded-full font-bold text-[10px]">✓
                             {{ $existingPayroll->totalLunas() }} Lunas</span>
-                        <span
-                            class="bg-amber-500/30 text-amber-200 px-2 py-0.5 rounded-full font-bold text-[10px]">⏳
+                        <span class="bg-amber-500/30 text-amber-200 px-2 py-0.5 rounded-full font-bold text-[10px]">⏳
                             {{ $existingPayroll->totalBelumLunas() }} Belum Lunas</span>
                     </p>
                     <p class="text-[11px] text-slate-400 mt-1 italic">

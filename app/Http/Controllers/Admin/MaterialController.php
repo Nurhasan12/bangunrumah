@@ -31,6 +31,7 @@ class MaterialController extends Controller
     public function update(Request $request, Project $project, Material $material)
     {
         $v = $request->validate([
+            'category_id'      => 'nullable|exists:work_categories,id',
             'name'             => 'required|string|max:255',
             'unit'             => 'required|string|max:30',
             'volume'           => 'required|numeric|min:0',
@@ -41,7 +42,7 @@ class MaterialController extends Controller
         ]);
         $v['bahan_terpakai'] = $v['bahan_terpakai'] ?? 0;
 
-        $material->update($v);
+        $material->update(array_filter($v, fn($val) => !is_null($val)));
 
         return back()->with('success', 'Bahan berhasil diperbarui!');
     }

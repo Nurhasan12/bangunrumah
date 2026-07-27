@@ -60,6 +60,11 @@ class Project extends Model
         return $this->hasMany(Kasbon::class);
     }
 
+    public function materialPurchases()
+    {
+        return $this->hasMany(MaterialPurchase::class);
+    }
+
     public function payrolls()
     {
         return $this->hasMany(Payroll::class);

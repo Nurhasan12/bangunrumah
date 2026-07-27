@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\MaterialController;
 use App\Http\Controllers\Admin\AttendanceController;
 use App\Http\Controllers\Admin\KasbonController;
 use App\Http\Controllers\Admin\PayrollController;
+use App\Http\Controllers\Admin\MaterialPurchaseController;
 use App\Http\Controllers\Admin\UserController;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
@@ -43,6 +44,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('materials',                [MaterialController::class, 'store'])->name('materials.store');
             Route::put('materials/{material}',      [MaterialController::class, 'update'])->name('materials.update');
             Route::delete('materials/{material}',   [MaterialController::class, 'destroy'])->name('materials.destroy');
+
+            // Catatan Pembelian Bahan
+            Route::post('purchases',                [MaterialPurchaseController::class, 'store'])->name('purchases.store');
+            Route::put('purchases/{purchase}',      [MaterialPurchaseController::class, 'update'])->name('purchases.update');
+            Route::delete('purchases/{purchase}',   [MaterialPurchaseController::class, 'destroy'])->name('purchases.destroy');
 
             // Absensi
             Route::get('absensi',          [AttendanceController::class, 'index'])->name('absensi.index');
