@@ -61,13 +61,58 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Estimasi Anggaran Total (Rp) *</label>
-                    <div class="relative">
-                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">Rp</span>
-                        <input type="number" name="total_budget_estimate" value="{{ old('total_budget_estimate', $project->total_budget_estimate) }}"
-                               required min="0"
-                               class="w-full rounded-xl border border-slate-200 pl-9 pr-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition">
+                {{-- Anggaran: Jasa + Bahan = Total --}}
+                <div x-data="{
+                    budgetJasa: {{ old('budget_jasa', $project->budget_jasa) }},
+                    budgetBahan: {{ old('budget_bahan', $project->budget_bahan) }},
+                    get total() { return (parseInt(this.budgetJasa) || 0) + (parseInt(this.budgetBahan) || 0); },
+                    fmt(n) { return 'Rp ' + Number(n).toLocaleString('id-ID'); }
+                }">
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-4">
+                        <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-2">
+                            <i data-lucide="wallet" class="w-3.5 h-3.5 text-primary-500"></i>
+                            Estimasi Anggaran Proyek
+                        </h3>
+                        <div class="grid sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5" for="budget_jasa">
+                                    Anggaran Jasa (Rp) *
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-blue-400">Rp</span>
+                                    <input type="number" id="budget_jasa" name="budget_jasa"
+                                           x-model.number="budgetJasa"
+                                           class="w-full rounded-xl border border-slate-200 pl-8 pr-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition"
+                                           placeholder="0" min="0">
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-1">Upah tenaga kerja & jasa</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5" for="budget_bahan">
+                                    Anggaran Bahan (Rp) *
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-emerald-400">Rp</span>
+                                    <input type="number" id="budget_bahan" name="budget_bahan"
+                                           x-model.number="budgetBahan"
+                                           class="w-full rounded-xl border border-slate-200 pl-8 pr-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition"
+                                           placeholder="0" min="0">
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-1">Material & bahan bangunan</p>
+                            </div>
+                        </div>
+
+                        {{-- Total otomatis --}}
+                        <div class="bg-white rounded-xl border-2 border-primary-200 px-4 py-3 flex items-center justify-between gap-4">
+                            <div class="flex items-center gap-2 text-xs text-slate-500 font-semibold">
+                                <i data-lucide="sigma" class="w-4 h-4 text-primary-500"></i>
+                                Total Anggaran Proyek
+                            </div>
+                            <div class="text-right">
+                                <div class="text-lg font-extrabold text-primary-700 transition-all" x-text="fmt(total)"></div>
+                                <div class="text-[10px] text-slate-400">Jasa + Bahan</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

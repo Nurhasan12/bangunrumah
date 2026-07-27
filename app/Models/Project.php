@@ -12,12 +12,14 @@ class Project extends Model
 
     protected $fillable = [
         'name', 'client_name', 'location', 'start_date', 'target_end_date',
-        'status', 'total_budget_estimate', 'description', 'created_by',
+        'status', 'budget_jasa', 'budget_bahan', 'total_budget_estimate', 'description', 'created_by',
     ];
 
     protected $casts = [
-        'start_date' => 'date',
-        'target_end_date' => 'date',
+        'start_date'            => 'date',
+        'target_end_date'       => 'date',
+        'budget_jasa'           => 'integer',
+        'budget_bahan'          => 'integer',
         'total_budget_estimate' => 'integer',
     ];
 

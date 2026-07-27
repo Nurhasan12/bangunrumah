@@ -32,17 +32,21 @@ class ProjectController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'                  => 'required|string|max:255',
-            'client_name'           => 'required|string|max:255',
-            'location'              => 'required|string|max:255',
-            'start_date'            => 'required|date',
-            'target_end_date'       => 'nullable|date|after_or_equal:start_date',
-            'status'                => 'required|in:persiapan,berjalan,selesai,ditunda',
-            'total_budget_estimate' => 'required|integer|min:0',
-            'description'           => 'nullable|string',
-            'mandor_ids'            => 'nullable|array',
-            'mandor_ids.*'          => 'exists:users,id',
+            'name'            => 'required|string|max:255',
+            'client_name'     => 'required|string|max:255',
+            'location'        => 'required|string|max:255',
+            'start_date'      => 'required|date',
+            'target_end_date' => 'nullable|date|after_or_equal:start_date',
+            'status'          => 'required|in:persiapan,berjalan,selesai,ditunda',
+            'budget_jasa'     => 'required|integer|min:0',
+            'budget_bahan'    => 'required|integer|min:0',
+            'description'     => 'nullable|string',
+            'mandor_ids'      => 'nullable|array',
+            'mandor_ids.*'    => 'exists:users,id',
         ]);
+
+        // Total = jasa + bahan
+        $validated['total_budget_estimate'] = $validated['budget_jasa'] + $validated['budget_bahan'];
 
         $project = Project::create([
             ...$validated,
@@ -182,19 +186,22 @@ class ProjectController extends Controller
     public function update(Request $request, Project $project)
     {
         $validated = $request->validate([
-            'name'                  => 'required|string|max:255',
-            'client_name'           => 'required|string|max:255',
-            'location'              => 'required|string|max:255',
-            'start_date'            => 'required|date',
-            'target_end_date'       => 'nullable|date',
-            'status'                => 'required|in:persiapan,berjalan,selesai,ditunda',
-            'total_budget_estimate' => 'required|integer|min:0',
-            'description'           => 'nullable|string',
-            'mandor_ids'            => 'nullable|array',
+            'name'            => 'required|string|max:255',
+            'client_name'     => 'required|string|max:255',
+            'location'        => 'required|string|max:255',
+            'start_date'      => 'required|date',
+            'target_end_date' => 'nullable|date',
+            'status'          => 'required|in:persiapan,berjalan,selesai,ditunda',
+            'budget_jasa'     => 'required|integer|min:0',
+            'budget_bahan'    => 'required|integer|min:0',
+            'description'     => 'nullable|string',
+            'mandor_ids'      => 'nullable|array',
         ]);
 
-        $project->update($validated);
+        // Total = jasa + bahan
+        $validated['total_budget_estimate'] = $validated['budget_jasa'] + $validated['budget_bahan'];
 
+        $project->update($validated);
         $project->mandors()->sync($validated['mandor_ids'] ?? []);
 
         return redirect()->route('admin.projects.show', $project)
