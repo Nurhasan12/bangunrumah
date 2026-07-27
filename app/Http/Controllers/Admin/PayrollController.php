@@ -9,6 +9,8 @@ use App\Models\PayrollDetail;
 use App\Models\Attendance;
 use App\Models\Kasbon;
 use App\Models\Worker;
+use App\Models\WorkItem;
+use App\Models\PayrollWorkItemAllocation;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -75,10 +77,8 @@ class PayrollController extends Controller
             $kasbonTotal     = $pendingKasbons->sum('amount');
 
             if (isset($customDeductions[$worker->id])) {
-                // Jika ada custom input dari form (cicilan), gunakan nilai itu, tapi tidak melebihi kasbon total
                 $kasbonDeduction = min((int) $customDeductions[$worker->id], $kasbonTotal);
             } else {
-                // Default: potong sebesar gaji kotor (tidak bisa lebih dari total kasbon maupun gaji)
                 $kasbonDeduction = min($grossAmount, $kasbonTotal);
             }
 
@@ -101,14 +101,12 @@ class PayrollController extends Controller
                 if ($remainingDeduction <= 0) break;
 
                 if ($remainingDeduction >= $kb->amount) {
-                    // Kasbon terlunasi penuh
                     $remainingDeduction -= $kb->amount;
                     $kb->update([
                         'status'                 => 'lunas',
                         'deducted_in_payroll_id' => $payroll->id,
                     ]);
                 } else {
-                    // Kasbon hanya terbayar sebagian — kurangi amount, tandai 'dicicil'
                     $kb->update([
                         'amount'                 => $kb->amount - $remainingDeduction,
                         'status'                 => 'dicicil',
@@ -129,21 +127,222 @@ class PayrollController extends Controller
     public function updateStatus(Request $request, Project $project, Payroll $payroll)
     {
         $request->validate(['status' => 'required|in:draft,final,dibayar']);
-        $payroll->update(['status' => $request->status]);
+        $newStatus = $request->status;
 
-        return back()->with('success', 'Status payroll diperbarui ke ' . ucfirst($request->status) . '.');
+        if ($newStatus === 'dibayar') {
+            foreach ($payroll->details as $detail) {
+                if (!$detail->isPaid()) {
+                    $this->allocatePayrollDetailToWorkItems($project, $detail, 'otomatis');
+                    $detail->update([
+                        'status'  => 'dibayar',
+                        'paid_at' => now(),
+                    ]);
+                }
+            }
+        } elseif ($newStatus === 'draft') {
+            foreach ($payroll->details as $detail) {
+                if ($detail->isPaid()) {
+                    $this->rollbackPayrollDetailAllocations($detail);
+                    $detail->update([
+                        'status'  => 'belum_dibayar',
+                        'paid_at' => null,
+                    ]);
+                }
+            }
+        }
+
+        $payroll->load('details');
+        $payroll->syncStatus();
+
+        return back()->with('success', 'Status payroll diperbarui ke ' . ucfirst($newStatus) . '.');
+    }
+
+    public function updateDetailStatus(Request $request, Project $project, Payroll $payroll, PayrollDetail $detail)
+    {
+        $request->validate([
+            'status'      => 'required|in:belum_dibayar,dibayar',
+            'mode'        => 'nullable|in:otomatis,manual',
+            'allocations' => 'nullable|array',
+        ]);
+
+        $status = $request->status;
+
+        if ($status === 'dibayar') {
+            $mode = $request->input('mode', 'otomatis');
+            $allocations = $request->input('allocations', []);
+            $this->allocatePayrollDetailToWorkItems($project, $detail, $mode, $allocations);
+
+            $detail->update([
+                'status'  => 'dibayar',
+                'paid_at' => now(),
+            ]);
+        } else {
+            $this->rollbackPayrollDetailAllocations($detail);
+
+            $detail->update([
+                'status'  => 'belum_dibayar',
+                'paid_at' => null,
+            ]);
+        }
+
+        $payroll->load('details');
+        $payroll->syncStatus();
+
+        $workerName = $detail->worker ? $detail->worker->name : 'Pekerja';
+        $msg = $status === 'dibayar'
+            ? 'Gaji ' . $workerName . ' berhasil dibayarkan dan dipotongkan ke Anggaran Jasa!'
+            : 'Status gaji ' . $workerName . ' dibatalkan & pemotongan Anggaran Jasa dikembalikan.';
+
+        return back()->with('success', $msg);
+    }
+
+    public function payAll(Request $request, Project $project, Payroll $payroll)
+    {
+        $request->validate([
+            'mode'        => 'nullable|in:otomatis,manual',
+            'allocations' => 'nullable|array',
+        ]);
+
+        $mode = $request->input('mode', 'otomatis');
+        $allocations = $request->input('allocations', []);
+
+        $unpaidDetails = $payroll->details->filter(fn($d) => !$d->isPaid());
+
+        if ($mode === 'manual' && !empty($allocations)) {
+            foreach ($unpaidDetails as $detail) {
+                $this->rollbackPayrollDetailAllocations($detail);
+            }
+
+            $firstDetail = $unpaidDetails->first();
+            if ($firstDetail) {
+                foreach ($allocations as $workItemId => $amount) {
+                    $amount = (int) $amount;
+                    if ($amount <= 0) continue;
+
+                    $workItem = WorkItem::whereHas('category', fn($q) => $q->where('project_id', $project->id))
+                        ->find($workItemId);
+
+                    if ($workItem) {
+                        PayrollWorkItemAllocation::create([
+                            'payroll_detail_id' => $firstDetail->id,
+                            'work_item_id'      => $workItem->id,
+                            'amount'            => $amount,
+                        ]);
+                        $workItem->increment('jasa_terpakai', $amount);
+                    }
+                }
+            }
+
+            foreach ($unpaidDetails as $detail) {
+                $detail->update([
+                    'status'  => 'dibayar',
+                    'paid_at' => now(),
+                ]);
+            }
+        } else {
+            foreach ($unpaidDetails as $detail) {
+                $this->allocatePayrollDetailToWorkItems($project, $detail, 'otomatis');
+                $detail->update([
+                    'status'  => 'dibayar',
+                    'paid_at' => now(),
+                ]);
+            }
+        }
+
+        $payroll->load('details');
+        $payroll->syncStatus();
+
+        return back()->with('success', 'Semua gaji pekerja dalam periode ini telah dibayarkan & memotong Anggaran Jasa.');
     }
 
     public function destroy(Project $project, Payroll $payroll)
     {
-        // Rollback kasbon: kembalikan status ke 'belum_lunas'
-        // Kasbon 'lunas' di-restore sepenuhnya, kasbon 'dicicil' sudah menyimpan sisa amount yang benar
+        foreach ($payroll->details as $detail) {
+            $this->rollbackPayrollDetailAllocations($detail);
+        }
+
         Kasbon::where('deducted_in_payroll_id', $payroll->id)
             ->update(['status' => 'belum_lunas', 'deducted_in_payroll_id' => null]);
 
         $payroll->delete();
 
-        return back()->with('success', 'Payroll dihapus dan kasbon dikembalikan ke status belum lunas.');
+        return back()->with('success', 'Payroll dihapus, pemotongan anggaran jasa & kasbon dikembalikan.');
+    }
+
+    private function allocatePayrollDetailToWorkItems(Project $project, PayrollDetail $detail, string $mode, array $manualAllocations = []): void
+    {
+        $this->rollbackPayrollDetailAllocations($detail);
+
+        $netPay = $detail->net_amount;
+        if ($netPay <= 0) return;
+
+        if ($mode === 'manual' && !empty($manualAllocations)) {
+            foreach ($manualAllocations as $workItemId => $amount) {
+                $amount = (int) $amount;
+                if ($amount <= 0) continue;
+
+                $workItem = WorkItem::whereHas('category', fn($q) => $q->where('project_id', $project->id))
+                    ->find($workItemId);
+
+                if ($workItem) {
+                    PayrollWorkItemAllocation::create([
+                        'payroll_detail_id' => $detail->id,
+                        'work_item_id'      => $workItem->id,
+                        'amount'            => $amount,
+                    ]);
+
+                    $workItem->increment('jasa_terpakai', $amount);
+                }
+            }
+        } else {
+            $remainingToAllocate = $netPay;
+
+            $workItems = WorkItem::whereHas('category', fn($q) => $q->where('project_id', $project->id))
+                ->get()
+                ->filter(fn($wi) => $wi->sisaDana() > 0)
+                ->sortBy('sort_order');
+
+            foreach ($workItems as $wi) {
+                if ($remainingToAllocate <= 0) break;
+
+                $available = $wi->sisaDana();
+                $allocAmount = min($remainingToAllocate, $available);
+
+                PayrollWorkItemAllocation::create([
+                    'payroll_detail_id' => $detail->id,
+                    'work_item_id'      => $wi->id,
+                    'amount'            => $allocAmount,
+                ]);
+
+                $wi->increment('jasa_terpakai', $allocAmount);
+                $remainingToAllocate -= $allocAmount;
+            }
+
+            if ($remainingToAllocate > 0) {
+                $firstWorkItem = WorkItem::whereHas('category', fn($q) => $q->where('project_id', $project->id))->first();
+                if ($firstWorkItem) {
+                    PayrollWorkItemAllocation::create([
+                        'payroll_detail_id' => $detail->id,
+                        'work_item_id'      => $firstWorkItem->id,
+                        'amount'            => $remainingToAllocate,
+                    ]);
+                    $firstWorkItem->increment('jasa_terpakai', $remainingToAllocate);
+                }
+            }
+        }
+    }
+
+    private function rollbackPayrollDetailAllocations(PayrollDetail $detail): void
+    {
+        $allocations = PayrollWorkItemAllocation::where('payroll_detail_id', $detail->id)->get();
+
+        foreach ($allocations as $alloc) {
+            $wi = WorkItem::find($alloc->work_item_id);
+            if ($wi) {
+                $wi->decrement('jasa_terpakai', min($wi->jasa_terpakai, $alloc->amount));
+            }
+            $alloc->delete();
+        }
     }
 
     public function addWorker(Request $request, Project $project)

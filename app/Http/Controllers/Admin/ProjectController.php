@@ -84,6 +84,7 @@ class ProjectController extends Controller
             'projectWorkers.worker',
             'kasbons.worker',
             'payrolls.details.worker',
+            'payrolls.details.allocations.workItem',
             'payrolls.generatedBy',
             'mandors',
         ]);

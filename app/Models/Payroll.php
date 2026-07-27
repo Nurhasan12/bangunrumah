@@ -40,4 +40,35 @@ class Payroll extends Model
     {
         return $this->details->sum('net_amount');
     }
+
+    public function totalWorkers(): int
+    {
+        return $this->details->count();
+    }
+
+    public function totalLunas(): int
+    {
+        return $this->details->filter(fn($d) => $d->isPaid())->count();
+    }
+
+    public function totalBelumLunas(): int
+    {
+        return $this->details->filter(fn($d) => !$d->isPaid())->count();
+    }
+
+    public function syncStatus(): void
+    {
+        $total = $this->totalWorkers();
+        $lunas = $this->totalLunas();
+
+        if ($total > 0 && $lunas === $total) {
+            $newStatus = 'dibayar';
+        } else {
+            $newStatus = 'draft';
+        }
+
+        if ($this->status !== $newStatus) {
+            $this->update(['status' => $newStatus]);
+        }
+    }
 }

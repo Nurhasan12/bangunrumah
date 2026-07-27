@@ -55,10 +55,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('kasbon/{kasbon}',     [KasbonController::class, 'destroy'])->name('kasbon.destroy');
 
             // Payroll
-            Route::get('payroll',                       [PayrollController::class, 'index'])->name('payroll.index');
-            Route::post('payroll/generate',             [PayrollController::class, 'generate'])->name('payroll.generate');
-            Route::put('payroll/{payroll}/status',      [PayrollController::class, 'updateStatus'])->name('payroll.status');
-            Route::delete('payroll/{payroll}',          [PayrollController::class, 'destroy'])->name('payroll.destroy');
+            Route::get('payroll',                                    [PayrollController::class, 'index'])->name('payroll.index');
+            Route::post('payroll/generate',                          [PayrollController::class, 'generate'])->name('payroll.generate');
+            Route::put('payroll/{payroll}/status',                   [PayrollController::class, 'updateStatus'])->name('payroll.status');
+            Route::put('payroll/{payroll}/details/{detail}/status',  [PayrollController::class, 'updateDetailStatus'])->name('payroll.detail-status');
+            Route::post('payroll/{payroll}/pay-all',                 [PayrollController::class, 'payAll'])->name('payroll.pay-all');
+            Route::delete('payroll/{payroll}',                       [PayrollController::class, 'destroy'])->name('payroll.destroy');
 
             // Worker management in project
             Route::post('assign-worker',                [PayrollController::class, 'addWorker'])->name('workers.add');
