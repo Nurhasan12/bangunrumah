@@ -1,0 +1,235 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Project;
+use App\Models\User;
+use App\Models\Attendance;
+use App\Models\Kasbon;
+use App\Models\Payroll;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+
+class ProjectController extends Controller
+{
+    public function index()
+    {
+        $projects = Project::with(['workCategories.workItems', 'workCategories.materials'])
+            ->latest()
+            ->get();
+
+        return view('pages.admin.projects.index', compact('projects'));
+    }
+
+    public function create()
+    {
+        $mandors = User::where('role', 'mandor')->get();
+
+        return view('pages.admin.projects.create', compact('mandors'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name'                  => 'required|string|max:255',
+            'client_name'           => 'required|string|max:255',
+            'location'              => 'required|string|max:255',
+            'start_date'            => 'required|date',
+            'target_end_date'       => 'nullable|date|after_or_equal:start_date',
+            'status'                => 'required|in:persiapan,berjalan,selesai,ditunda',
+            'total_budget_estimate' => 'required|integer|min:0',
+            'description'           => 'nullable|string',
+            'mandor_ids'            => 'nullable|array',
+            'mandor_ids.*'          => 'exists:users,id',
+        ]);
+
+        $project = Project::create([
+            ...$validated,
+            'created_by' => auth()->id(),
+        ]);
+
+        if (! empty($validated['mandor_ids'])) {
+            $project->mandors()->sync($validated['mandor_ids']);
+        }
+
+        return redirect()->route('admin.projects.show', $project)
+            ->with('success', 'Proyek berhasil dibuat!');
+    }
+
+    public function show(Project $project, Request $request)
+    {
+        $project->load([
+            'workCategories.workItems.progressLogs.updatedBy',
+            'workCategories.materials',
+            'projectWorkers.worker',
+            'kasbons.worker',
+            'payrolls.details.worker',
+            'payrolls.generatedBy',
+            'mandors',
+        ]);
+
+        $chartData = $this->buildChartData($project);
+
+        // Calculate 7-Day Weekly Grid (Sunday -> Saturday)
+        // Minimum week: the Sunday that contains (or is before) project->start_date
+        $minWeekStart = Carbon::parse($project->start_date)->startOfWeek(Carbon::SUNDAY);
+
+        $inputWeekStart = $request->input('week_start');
+        if ($inputWeekStart) {
+            $weekStart = Carbon::parse($inputWeekStart)->startOfDay();
+        } else {
+            $weekStart = today()->startOfWeek(Carbon::SUNDAY);
+        }
+
+        // Clamp: cannot go before the project start week
+        if ($weekStart->lt($minWeekStart)) {
+            $weekStart = $minWeekStart->copy();
+        }
+
+        $weekEnd = $weekStart->copy()->addDays(6); // Saturday
+
+        // Prev / Next week navigation boundaries
+        $prevWeekStart = $weekStart->copy()->subDays(7);
+        $nextWeekStart = $weekStart->copy()->addDays(7);
+        $isAtMinWeek   = $weekStart->toDateString() === $minWeekStart->toDateString();
+
+        $weekDays = [];
+        for ($i = 0; $i < 7; $i++) {
+            $weekDays[] = $weekStart->copy()->addDays($i);
+        }
+
+        // Check if payroll already exists for this exact week
+        $existingPayroll = Payroll::where('project_id', $project->id)
+            ->where('period_start', $weekStart->toDateString())
+            ->where('period_end', $weekEnd->toDateString())
+            ->first();
+
+        // Fetch attendances for 7 days
+        $attendancesWeek = Attendance::where('project_id', $project->id)
+            ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()])
+            ->get()->groupBy('worker_id');
+
+        $activeKasbons = Kasbon::where('project_id', $project->id)
+            ->whereIn('status', ['belum_lunas', 'dicicil'])
+            ->get()->groupBy('worker_id');
+
+        $weeklyGridData = collect();
+        foreach ($project->projectWorkers->where('is_active', true) as $pw) {
+            $w = $pw->worker;
+            if (!$w) continue;
+
+            $wAtts = $attendancesWeek->get($w->id, collect())->keyBy(fn($item) => Carbon::parse($item->date)->toDateString());
+
+            $daysStatus = [];
+            $totalDays = 0;
+
+            foreach ($weekDays as $dayObj) {
+                $dStr = $dayObj->toDateString();
+                $rec = $wAtts->get($dStr);
+
+                if ($rec) {
+                    $stKey = match ($rec->status) {
+                        'hadir'         => 'hadir',
+                        'setengah_hari' => 'setengah_hari',
+                        'alpha', 'tidak_hadir' => 'tidak_hadir',
+                        default         => null,
+                    };
+
+                    if ($stKey === 'hadir') {
+                        $totalDays += 1.0;
+                    } elseif ($stKey === 'setengah_hari') {
+                        $totalDays += 0.5;
+                    }
+                } else {
+                    $stKey = null; // Default null / kosong
+                }
+
+                $daysStatus[$dStr] = $stKey;
+            }
+
+            $grossPay = (int) ($totalDays * $w->daily_rate);
+            $wKasbons = $activeKasbons->get($w->id, collect());
+            $kasbonTotal = $wKasbons->sum('amount');
+            $defaultDeduction = min($grossPay, $kasbonTotal);
+
+            $weeklyGridData->put($w->id, [
+                'worker'            => $w,
+                'days_status'       => $daysStatus,
+                'total_days'        => $totalDays,
+                'gross_pay'         => $grossPay,
+                'kasbon_total'      => $kasbonTotal,
+                'default_deduction' => $defaultDeduction,
+                'net_pay'           => max(0, $grossPay - $defaultDeduction),
+            ]);
+        }
+
+        return view('pages.admin.projects.show', compact(
+            'project', 'chartData',
+            'weekStart', 'weekEnd', 'weekDays', 'weeklyGridData',
+            'existingPayroll', 'minWeekStart', 'prevWeekStart', 'nextWeekStart', 'isAtMinWeek'
+        ));
+    }
+
+    public function edit(Project $project)
+    {
+        $mandors = User::where('role', 'mandor')->get();
+        $selectedMandors = $project->mandors->pluck('id')->toArray();
+
+        return view('pages.admin.projects.edit', compact('project', 'mandors', 'selectedMandors'));
+    }
+
+    public function update(Request $request, Project $project)
+    {
+        $validated = $request->validate([
+            'name'                  => 'required|string|max:255',
+            'client_name'           => 'required|string|max:255',
+            'location'              => 'required|string|max:255',
+            'start_date'            => 'required|date',
+            'target_end_date'       => 'nullable|date',
+            'status'                => 'required|in:persiapan,berjalan,selesai,ditunda',
+            'total_budget_estimate' => 'required|integer|min:0',
+            'description'           => 'nullable|string',
+            'mandor_ids'            => 'nullable|array',
+        ]);
+
+        $project->update($validated);
+
+        $project->mandors()->sync($validated['mandor_ids'] ?? []);
+
+        return redirect()->route('admin.projects.show', $project)
+            ->with('success', 'Proyek berhasil diperbarui!');
+    }
+
+    public function destroy(Project $project)
+    {
+        $project->delete();
+
+        return redirect()->route('admin.projects.index')
+            ->with('success', 'Proyek berhasil dihapus.');
+    }
+
+    private function buildChartData(Project $project): array
+    {
+        $floors = ['lantai_1' => 'Lantai 1', 'lantai_2' => 'Lantai 2', 'umum' => 'Umum'];
+        $labels = [];
+        $budgetData = [];
+        $terpakaiData = [];
+
+        foreach ($floors as $key => $label) {
+            $categories = $project->workCategories->where('floor', $key);
+            if ($categories->isEmpty()) {
+                continue;
+            }
+
+            $budget = $categories->sum(fn($c) => $c->totalBudgetJasa() + $c->totalBudgetBahan());
+            $terpakai = $categories->sum(fn($c) => $c->totalJasaTerpakai());
+
+            $labels[] = $label;
+            $budgetData[] = $budget;
+            $terpakaiData[] = $terpakai;
+        }
+
+        return compact('labels', 'budgetData', 'terpakaiData');
+    }
+}
