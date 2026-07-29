@@ -12,8 +12,22 @@ class Project extends Model
 
     protected $fillable = [
         'name', 'client_name', 'location', 'start_date', 'target_end_date',
-        'status', 'budget_jasa', 'budget_bahan', 'total_budget_estimate', 'description', 'created_by',
+        'status', 'public_code', 'budget_jasa', 'budget_bahan', 'total_budget_estimate', 'description', 'created_by',
     ];
+
+    protected static function booted()
+    {
+        static::creating(function ($project) {
+            if (empty($project->public_code)) {
+                $project->public_code = 'PRJ-' . strtoupper(\Illuminate\Support\Str::random(6));
+            }
+        });
+    }
+
+    public function publicUrl(): string
+    {
+        return route('public.monitoring.show', $this->public_code);
+    }
 
     protected $casts = [
         'start_date'            => 'date',
@@ -65,16 +79,86 @@ class Project extends Model
         return $this->hasMany(MaterialPurchase::class);
     }
 
+    public function purchaseCategories()
+    {
+        return $this->hasMany(PurchaseCategory::class);
+    }
+
     public function payrolls()
     {
         return $this->hasMany(Payroll::class);
     }
 
+    public function disbursements()
+    {
+        return $this->hasMany(ProjectDisbursement::class);
+    }
+
+    public function mandorWithdrawals()
+    {
+        return $this->hasMany(MandorWithdrawal::class);
+    }
+
+    public function totalDanaCair(): int
+    {
+        return (int) $this->disbursements()->sum('amount');
+    }
+
+    public function totalDanaCairJasa(): int
+    {
+        return (int) $this->disbursements()->where('target_type', 'jasa')->sum('amount');
+    }
+
+    public function totalDanaCairBahan(): int
+    {
+        return (int) $this->disbursements()->where('target_type', 'bahan')->sum('amount');
+    }
+
+    public function totalDanaCairUmum(): int
+    {
+        return (int) $this->disbursements()->where('target_type', 'umum')->sum('amount');
+    }
+
+    public function totalMandorWithdrawals(): int
+    {
+        return (int) $this->mandorWithdrawals()->sum('amount');
+    }
+
+    public function totalMandorWithdrawalsJasa(): int
+    {
+        return (int) $this->mandorWithdrawals()->where('fund_source', 'jasa')->sum('amount');
+    }
+
+    public function totalMandorWithdrawalsBahan(): int
+    {
+        return (int) $this->mandorWithdrawals()->where('fund_source', 'bahan')->sum('amount');
+    }
+
+    public function totalPengeluaranReal(): int
+    {
+        $bahan = (int) $this->materialPurchases()->sum('total_price');
+        $payroll = (int) PayrollDetail::whereHas('payroll', fn($q) => $q->where('project_id', $this->id))
+            ->where('status', 'dibayar')
+            ->sum('net_amount');
+        $prive = $this->totalMandorWithdrawals();
+
+        return $bahan + $payroll + $prive;
+    }
+
+    public function sisaKasTangan(): int
+    {
+        return $this->totalDanaCair() - $this->totalPengeluaranReal();
+    }
+
     // === Computed helpers ===
 
-    /** Total anggaran jasa dari semua work_items */
+    /** Total anggaran jasa dari database proyek (atau kalkulasi work_items) */
     public function totalBudgetJasa(): int
     {
+        if ($this->budget_jasa > 0) {
+            return $this->budget_jasa;
+        }
+
         return $this->workCategories()
             ->with('workItems')
             ->get()
@@ -92,14 +176,49 @@ class Project extends Model
             ->sum('jasa_terpakai');
     }
 
-    /** Total anggaran bahan dari materials (volume × unit_price) */
+    /** Total anggaran bahan dari database proyek (atau kalkulasi materials) */
     public function totalBudgetBahan(): int
     {
+        if ($this->budget_bahan > 0) {
+            return $this->budget_bahan;
+        }
+
         return $this->workCategories()
             ->with('materials')
             ->get()
             ->flatMap->materials
             ->sum(fn($m) => (int) ($m->volume * $m->unit_price));
+    }
+
+    /** Total bahan terpakai / pengeluaran bahan (dalam Rp) */
+    public function totalBahanTerpakai(): int
+    {
+        $fromPurchases = (int) $this->materialPurchases()->sum('total_price');
+        $fromMaterials = (int) $this->workCategories()
+            ->with('materials')
+            ->get()
+            ->flatMap->materials
+            ->sum(fn($m) => (int) ($m->bahan_terpakai * $m->unit_price));
+
+        return max($fromPurchases, $fromMaterials);
+    }
+
+    /** Sisa anggaran jasa setelah dikurangi terpakai & prive mandor jasa */
+    public function sisaBudgetJasa(): int
+    {
+        return $this->totalBudgetJasa() - ($this->totalJasaTerpakai() + $this->totalMandorWithdrawalsJasa());
+    }
+
+    /** Sisa anggaran bahan setelah dikurangi terpakai & prive mandor bahan */
+    public function sisaBudgetBahan(): int
+    {
+        return $this->totalBudgetBahan() - ($this->totalBahanTerpakai() + $this->totalMandorWithdrawalsBahan());
+    }
+
+    /** Sisa anggaran total setelah dikurangi terpakai & prive mandor total */
+    public function sisaBudgetTotal(): int
+    {
+        return $this->total_budget_estimate - ($this->totalJasaTerpakai() + $this->totalBahanTerpakai() + $this->totalMandorWithdrawals());
     }
 
     /** Rata-rata progress semua work_items */
@@ -115,6 +234,82 @@ class Project extends Model
         }
 
         return (int) round($items->avg('progress_percent'));
+    }
+
+    // === PAYROLL RUNWAY HELPERS ===
+
+    /** Jumlah pekerja aktif terdaftar di proyek */
+    public function activeWorkersCount(): int
+    {
+        return $this->projectWorkers()->where('is_active', true)->count();
+    }
+
+    /** Total beban upah harian jika 100% tim aktif hadir */
+    public function activeWorkersDailyBurnRate(): int
+    {
+        return (int) $this->projectWorkers()
+            ->where('is_active', true)
+            ->with('worker')
+            ->get()
+            ->sum(fn($pw) => $pw->worker ? (int) $pw->worker->daily_rate : 0);
+    }
+
+    /** Beban upah harian rata-rata berdasarkan histori kehadiran aktual */
+    public function realizedAverageDailyBurnRate(): int
+    {
+        $fullRate = $this->activeWorkersDailyBurnRate();
+        if ($fullRate <= 0) {
+            return 0;
+        }
+
+        $attendances = $this->attendances()->with('worker')->get();
+        if ($attendances->isEmpty()) {
+            return $fullRate;
+        }
+
+        $groupedByDate = $attendances->groupBy(fn($item) => \Carbon\Carbon::parse($item->date)->toDateString());
+        $totalDaysRecorded = $groupedByDate->count();
+        if ($totalDaysRecorded <= 0) {
+            return $fullRate;
+        }
+
+        $totalPayRecorded = 0;
+        foreach ($attendances as $att) {
+            $w = $att->worker;
+            if (!$w) continue;
+            if ($att->status === 'hadir') {
+                $totalPayRecorded += $w->daily_rate;
+            } elseif ($att->status === 'setengah_hari') {
+                $totalPayRecorded += ($w->daily_rate * 0.5);
+            }
+        }
+
+        $avgPerDay = (int) round($totalPayRecorded / $totalDaysRecorded);
+        return $avgPerDay > 0 ? $avgPerDay : $fullRate;
+    }
+
+    /** Proyeksi ketahanan Kas Tangan (dalam hari) */
+    public function payrollRunwayDaysKas(string $mode = 'real'): int
+    {
+        $burnRate = $mode === 'full' ? $this->activeWorkersDailyBurnRate() : $this->realizedAverageDailyBurnRate();
+        $sisaKas = $this->sisaKasTangan();
+        if ($burnRate <= 0 || $sisaKas <= 0) {
+            return 0;
+        }
+
+        return (int) floor($sisaKas / $burnRate);
+    }
+
+    /** Proyeksi ketahanan Plafon Budget Jasa (dalam hari) */
+    public function payrollRunwayDaysBudgetJasa(string $mode = 'real'): int
+    {
+        $burnRate = $mode === 'full' ? $this->activeWorkersDailyBurnRate() : $this->realizedAverageDailyBurnRate();
+        $sisaBudget = $this->sisaBudgetJasa();
+        if ($burnRate <= 0 || $sisaBudget <= 0) {
+            return 0;
+        }
+
+        return (int) floor($sisaBudget / $burnRate);
     }
 
     public function statusLabel(): string

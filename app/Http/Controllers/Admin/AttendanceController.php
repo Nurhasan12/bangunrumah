@@ -56,7 +56,7 @@ class AttendanceController extends Controller
                 $grossPay = (int) ($totalDays * $w->daily_rate) + $otPay;
 
                 $wKasbons = $activeKasbons->get($w->id, collect());
-                $kasbonTotal = $wKasbons->sum('amount');
+                $kasbonTotal = $wKasbons->sum(fn($k) => $k->sisaKasbon());
 
                 $weeklySummary->put($w->id, [
                     'worker'         => $w,

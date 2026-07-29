@@ -12,14 +12,15 @@
 
         $tabs = [
             'overview' => ['icon' => 'bar-chart-2', 'label' => 'Overview'],
-            'jasa' => ['icon' => 'clipboard-list', 'label' => 'Tracking Jasa'],
-            'bahan' => ['icon' => 'package', 'label' => 'Detail Bahan'],
-            'pembelian' => ['icon' => 'shopping-cart', 'label' => 'Catatan Pembelian'],
-            'tenaga' => ['icon' => 'users', 'label' => 'Tenaga Kerja'],
+            'jasa' => ['icon' => 'clipboard-list', 'label' => 'Jasa'],
+            'bahan' => ['icon' => 'package', 'label' => 'Bahan'],
+            'pembelian' => ['icon' => 'shopping-cart', 'label' => 'Pembelian'],
+            'pencairan' => ['icon' => 'wallet-cards', 'label' => 'Pencairan'],
+            'tenaga' => ['icon' => 'users', 'label' => 'Pekerja'],
             'absensi' => ['icon' => 'calendar-range', 'label' => 'Absensi'],
             'kasbon' => ['icon' => 'wallet', 'label' => 'Kasbon'],
             'payroll' => ['icon' => 'banknote', 'label' => 'Penggajian'],
-            'laporan' => ['icon' => 'file-text', 'label' => 'Laporan & Export'],
+            'laporan' => ['icon' => 'file-text', 'label' => 'Laporan'],
         ];
 
         $floorLabels = [
@@ -41,7 +42,7 @@
         <div
             class="flex overflow-x-auto gap-1 bg-white border border-slate-200 rounded-2xl p-1 shadow-sm mb-5 no-scrollbar">
             @foreach ($tabs as $key => $t)
-                <button @click="tab='{{ $key }}'; if(window.lucide) lucide.createIcons()"
+                <button @click="tab='{{ $key }}'; const u = new URL(window.location); u.searchParams.set('tab', '{{ $key }}'); window.history.replaceState({}, '', u); if(window.lucide) lucide.createIcons()"
                     :class="tab === '{{ $key }}' ? 'bg-primary-600 text-white shadow-sm' :
                         'text-slate-500 hover:text-slate-800 hover:bg-slate-50'"
                     class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all">
@@ -56,6 +57,7 @@
         @include('pages.admin.projects.partials.tab-jasa')
         @include('pages.admin.projects.partials.tab-bahan')
         @include('pages.admin.projects.partials.tab-pembelian')
+        @include('pages.admin.projects.partials.tab-pencairan')
         @include('pages.admin.projects.partials.tab-tenaga')
         @include('pages.admin.projects.partials.tab-absensi')
         @include('pages.admin.projects.partials.tab-kasbon')

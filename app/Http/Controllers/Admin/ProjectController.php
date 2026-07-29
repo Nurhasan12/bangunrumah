@@ -170,7 +170,7 @@ class ProjectController extends Controller
 
             $grossPay = (int) ($totalDays * $w->daily_rate);
             $wKasbons = $activeKasbons->get($w->id, collect());
-            $kasbonTotal = $wKasbons->sum('amount');
+            $kasbonTotal = $wKasbons->sum(fn($k) => $k->sisaKasbon());
             $defaultDeduction = min($grossPay, $kasbonTotal);
 
             $weeklyGridData->put($w->id, [

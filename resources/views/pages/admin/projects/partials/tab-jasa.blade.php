@@ -14,6 +14,156 @@
         </div>
     </div>
 
+    {{-- Payroll Runway & Simulation Widget --}}
+    @php
+        $activeWorkerCount = $project->activeWorkersCount();
+        $fullDailyBurnRate = $project->activeWorkersDailyBurnRate();
+        $realDailyBurnRate = $project->realizedAverageDailyBurnRate();
+        $runwayKasRealDays = $project->payrollRunwayDaysKas('real');
+        $runwayKasFullDays = $project->payrollRunwayDaysKas('full');
+        $runwayBudgetRealDays = $project->payrollRunwayDaysBudgetJasa('real');
+        $runwayBudgetFullDays = $project->payrollRunwayDaysBudgetJasa('full');
+        $sisaKas = $project->sisaKasTangan();
+        $sisaBudgetJasa = $project->sisaBudgetJasa();
+    @endphp
+
+    <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl p-4 sm:p-5 shadow-sm space-y-4 border border-slate-700/80"
+        x-data="{
+            mode: 'real',
+            simWorkers: {{ $activeWorkerCount > 0 ? $activeWorkerCount : 2 }},
+            simAvgRate: {{ $activeWorkerCount > 0 ? (int) round($fullDailyBurnRate / max(1, $activeWorkerCount)) : 150000 }},
+            get simDailyBurn() { return this.simWorkers * this.simAvgRate; },
+            get simKasDays() { return this.simDailyBurn > 0 ? Math.floor({{ $sisaKas }} / this.simDailyBurn) : 0; },
+            get simBudgetDays() { return this.simDailyBurn > 0 ? Math.floor({{ $sisaBudgetJasa }} / this.simDailyBurn) : 0; }
+        }">
+
+        {{-- Widget Header --}}
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-700/70 pb-3">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="p-1.5 bg-indigo-500/20 text-indigo-300 rounded-lg">
+                        <i data-lucide="calculator" class="w-4 h-4"></i>
+                    </span>
+                    <h3 class="text-xs sm:text-sm font-bold text-white">Simulasi Ketahanan Upah & Runway Tim Pekerja</h3>
+                </div>
+                <p class="text-[11px] text-slate-300 mt-0.5">
+                    Proyeksi sisa ketahanan uang tunai & sisa anggaran jasa untuk menggaji {{ $activeWorkerCount }} pekerja aktif.
+                </p>
+            </div>
+
+            {{-- Mode Switcher --}}
+            <div class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 text-[11px] shrink-0">
+                <button type="button" @click="mode = 'real'"
+                    :class="mode === 'real' ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'"
+                    class="px-2.5 py-1 rounded-lg transition-all flex items-center gap-1">
+                    <i data-lucide="user-check" class="w-3 h-3"></i> Realistis (Histori Absen)
+                </button>
+                <button type="button" @click="mode = 'full'"
+                    :class="mode === 'full' ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'"
+                    class="px-2.5 py-1 rounded-lg transition-all flex items-center gap-1">
+                    <i data-lucide="users" class="w-3 h-3"></i> Full 100% Hadir
+                </button>
+            </div>
+        </div>
+
+        {{-- Runway Cards Grid --}}
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+
+            {{-- Card 1: Burn Rate Upah Tim --}}
+            <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60 space-y-1">
+                <div class="text-[10px] text-slate-400 uppercase font-semibold flex items-center justify-between">
+                    <span>Beban Upah Harian Tim</span>
+                    <span class="text-[9px] bg-slate-700 text-slate-300 px-1.5 py-0.5 rounded">{{ $activeWorkerCount }} Pekerja</span>
+                </div>
+                <div class="text-base font-extrabold text-indigo-300">
+                    <span x-show="mode === 'real'">Rp {{ number_format($realDailyBurnRate) }} <span class="text-[10px] font-normal text-slate-400">/hr</span></span>
+                    <span x-show="mode === 'full'">Rp {{ number_format($fullDailyBurnRate) }} <span class="text-[10px] font-normal text-slate-400">/hr</span></span>
+                </div>
+                <div class="text-[10px] text-slate-400">
+                    <span x-show="mode === 'real'">Rata-rata upah harian berdasarkan kehadiran aktual</span>
+                    <span x-show="mode === 'full'">Proyeksi jika 100% pekerja aktif masuk setiap hari</span>
+                </div>
+            </div>
+
+            {{-- Card 2: Runway Ready Cash --}}
+            <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60 space-y-1">
+                <div class="text-[10px] text-slate-400 uppercase font-semibold flex items-center justify-between">
+                    <span>Ketahanan Uang Ready Cash</span>
+                    <span class="text-[9px] text-emerald-400 font-bold">Kas: Rp {{ number_format($sisaKas) }}</span>
+                </div>
+                <div class="text-base font-black text-emerald-400">
+                    <span x-show="mode === 'real'">{{ $runwayKasRealDays }} Hari <span class="text-xs font-normal text-slate-300">(± {{ number_format($runwayKasRealDays / 6, 1) }} mg)</span></span>
+                    <span x-show="mode === 'full'">{{ $runwayKasFullDays }} Hari <span class="text-xs font-normal text-slate-300">(± {{ number_format($runwayKasFullDays / 6, 1) }} mg)</span></span>
+                </div>
+                <div class="text-[10px] text-slate-400">
+                    {{ $sisaKas > 0 ? 'Sisa kas tangan cukup untuk membayar upah tim aktif' : '⚠️ Uang kas tangan habis / minus' }}
+                </div>
+            </div>
+
+            {{-- Card 3: Runway Plafon Budget Jasa --}}
+            <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60 space-y-1">
+                <div class="text-[10px] text-slate-400 uppercase font-semibold flex items-center justify-between">
+                    <span>Ketahanan Plafon Budget Jasa</span>
+                    <span class="text-[9px] text-blue-400 font-bold">Sisa: Rp {{ number_format($sisaBudgetJasa) }}</span>
+                </div>
+                <div class="text-base font-black text-blue-400">
+                    <span x-show="mode === 'real'">{{ $runwayBudgetRealDays }} Hari <span class="text-xs font-normal text-slate-300">(± {{ number_format($runwayBudgetRealDays / 6, 1) }} mg)</span></span>
+                    <span x-show="mode === 'full'">{{ $runwayBudgetFullDays }} Hari <span class="text-xs font-normal text-slate-300">(± {{ number_format($runwayBudgetFullDays / 6, 1) }} mg)</span></span>
+                </div>
+                <div class="text-[10px] text-slate-400">
+                    {{ $sisaBudgetJasa > 0 ? 'Sisa anggaran jasa cukup sebelum batas budget habis' : '⚠️ Plafon anggaran jasa sudah terpakai habis' }}
+                </div>
+            </div>
+        </div>
+
+        {{-- Interactive Simulator Drawer Toggle --}}
+        <div x-data="{ openSim: false }" class="pt-1">
+            <button type="button" @click="openSim = !openSim"
+                class="text-[11px] font-semibold text-indigo-300 hover:text-white flex items-center gap-1.5 transition-all">
+                <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+                <span x-text="openSim ? 'Sembunyikan Kalkulator Simulasi Interaktif ▲' : 'Buka Kalkulator Simulasi Interaktif (Uji Coba Variabel) ▼'"></span>
+            </button>
+
+            <div x-show="openSim" x-collapse class="mt-3 bg-slate-800/90 p-4 rounded-xl border border-slate-700 space-y-3">
+                <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                    Kalkulator Simulasi Variabel Tim
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-300 mb-1">Jumlah Pekerja Aktif:</label>
+                        <input type="number" x-model.number="simWorkers" min="1" max="100"
+                            class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs text-white font-bold focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-300 mb-1">Rata-rata Upah Pekerja (Rp/hari):</label>
+                        <input type="number" x-model.number="simAvgRate" step="10000" min="10000"
+                            class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs text-indigo-300 font-bold focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div>
+                        <span class="text-[10px] text-slate-400 block">Proyeksi Beban Upah Tim:</span>
+                        <strong class="text-indigo-300">Rp <span x-text="(simDailyBurn).toLocaleString('id-ID')"></span> / hari</strong>
+                        <span class="text-[10px] text-slate-400 ml-1">(Rp <span x-text="(simDailyBurn * 6).toLocaleString('id-ID')"></span> / minggu)</span>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs">
+                        <div>
+                            <span class="text-[10px] text-slate-400 block">Runway Ready Cash:</span>
+                            <strong class="text-emerald-400"><span x-text="simKasDays"></span> Hari</strong>
+                            <span class="text-[10px] text-slate-400">(± <span x-text="(simKasDays / 6).toFixed(1)"></span> mg)</span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-400 block">Runway Budget Jasa:</span>
+                            <strong class="text-blue-400"><span x-text="simBudgetDays"></span> Hari</strong>
+                            <span class="text-[10px] text-slate-400">(± <span x-text="(simBudgetDays / 6).toFixed(1)"></span> mg)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     @forelse($project->workCategories->sortBy('sort_order') as $category)
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
             x-data="{ open: true }">

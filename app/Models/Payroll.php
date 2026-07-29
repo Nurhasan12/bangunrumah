@@ -36,9 +36,24 @@ class Payroll extends Model
         return $this->hasMany(Kasbon::class, 'deducted_in_payroll_id');
     }
 
+    public function kasbonPayments()
+    {
+        return $this->hasMany(KasbonPayment::class);
+    }
+
     public function totalNet(): int
     {
         return $this->details->sum('net_amount');
+    }
+
+    public function totalGross(): int
+    {
+        return $this->details->sum('gross_amount');
+    }
+
+    public function totalKasbonDeduction(): int
+    {
+        return $this->details->sum('kasbon_deduction');
     }
 
     public function totalWorkers(): int

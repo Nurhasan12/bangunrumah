@@ -20,9 +20,10 @@ class DashboardController extends Controller
         }
         $projects = $query->get();
 
-        $totalProyekAktif   = $projects->where('status', 'berjalan')->count();
-        $totalAnggaran      = $projects->sum('total_budget_estimate');
-        $totalJasaTerpakai  = $projects->sum(fn($p) => $p->totalJasaTerpakai());
+        $totalProyekAktif    = $projects->where('status', 'berjalan')->count();
+        $totalAnggaran       = $projects->sum('total_budget_estimate');
+        $totalJasaTerpakai   = $projects->sum(fn($p) => $p->totalJasaTerpakai());
+        $totalBahanTerpakai  = $projects->sum(fn($p) => $p->totalBahanTerpakai());
 
         // Total pekerja aktif: admin lihat semua, mandor lihat pekerja di proyeknya saja
         if ($user->isAdmin()) {
@@ -42,6 +43,7 @@ class DashboardController extends Controller
             'totalAnggaran',
             'totalPekerjaAktif',
             'totalJasaTerpakai',
+            'totalBahanTerpakai',
         ));
     }
 }

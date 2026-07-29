@@ -8,11 +8,12 @@
     <title>{{ $title ?? 'SiMandor' }} — Manajemen Proyek Konstruksi</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <script>
         tailwind.config = {
@@ -60,6 +61,23 @@
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         .table-row-hover:hover { background-color: #f8fafc; }
         .modal-backdrop { background-color: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px); }
+
+        /* Polished Native SweetAlert2 Overrides */
+        .swal2-container {
+            z-index: 99999 !important;
+        }
+        .swal2-popup.simandor-centered-swal {
+            border-radius: 1.75rem !important;
+            border: 1px solid rgba(226, 232, 240, 0.9) !important;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.3) !important;
+            padding: 1.75rem !important;
+            font-family: 'Inter', sans-serif !important;
+            background-color: #ffffff !important;
+        }
+        .swal2-icon {
+            margin-top: 0.5rem !important;
+            margin-bottom: 1rem !important;
+        }
     </style>
 </head>
 
@@ -171,20 +189,6 @@
 
         <!-- Page content -->
         <main class="flex-1 px-4 sm:px-6 py-6">
-            @if (session('success'))
-                <div class="mb-5 flex items-center gap-3 px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-semibold shadow-sm">
-                    <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
-                    {{ session('success') }}
-                </div>
-            @endif
-
-            @if (session('error'))
-                <div class="mb-5 flex items-center gap-3 px-4 py-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-semibold shadow-sm">
-                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-red-600"></i>
-                    {{ session('error') }}
-                </div>
-            @endif
-
             {{ $slot }}
         </main>
 
@@ -193,12 +197,118 @@
         </footer>
     </div>
 
+    {{-- Polished Native SweetAlert2 Notification & Confirmation System --}}
     <script>
+        // Native Animated SweetAlert2 Helper (Success, Error, Warning, Info)
+        window.showAlert = function(icon = 'success', title = 'Pemberitahuan', htmlText = '') {
+            let confirmBtnClass = 'bg-primary-600 hover:bg-primary-700 text-white shadow-md shadow-primary-200';
+            if (icon === 'error') {
+                confirmBtnClass = 'bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-200';
+            } else if (icon === 'warning') {
+                confirmBtnClass = 'bg-amber-600 hover:bg-amber-700 text-white shadow-md shadow-amber-200';
+            }
+
+            return Swal.fire({
+                icon: icon, // Uses SweetAlert2 native animated SVG icons ('success', 'error', 'warning', 'info')
+                title: `<div class="text-slate-900 font-extrabold text-lg sm:text-xl tracking-tight mb-1">${title}</div>`,
+                html: htmlText ? `<div class="text-xs text-slate-600 font-medium leading-relaxed max-h-56 overflow-y-auto w-full text-left bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 mt-2 space-y-1">${htmlText}</div>` : '',
+                showConfirmButton: true,
+                confirmButtonText: 'OK',
+                buttonsStyling: false,
+                customClass: {
+                    container: 'backdrop-blur-md bg-slate-900/40',
+                    popup: 'simandor-centered-swal max-w-sm sm:max-w-md w-full text-center',
+                    title: 'm-0 p-0',
+                    htmlContainer: 'm-0 p-0 text-xs text-slate-600 font-medium',
+                    actions: 'w-full mt-5',
+                    confirmButton: `w-full inline-flex items-center justify-center ${confirmBtnClass} font-bold text-xs px-5 py-3 rounded-xl transition-all cursor-pointer`
+                }
+            });
+        };
+
+        // Native Animated SweetAlert2 Confirmation Modal (Delete / Danger actions)
+        window.showConfirm = function(options = {}) {
+            const title = options.title || 'Konfirmasi Hapus Data';
+            const text = options.text || 'Apakah Anda yakin ingin melanjutkan tindakan ini? Tindakan tidak dapat dibatalkan.';
+            const confirmText = options.confirmText || 'Ya, Hapus Data';
+            const cancelText = options.cancelText || 'Batal';
+
+            return Swal.fire({
+                icon: 'warning',
+                title: `<div class="text-slate-900 font-extrabold text-lg sm:text-xl tracking-tight mb-1">${title}</div>`,
+                html: `<div class="text-slate-500 text-xs font-medium leading-relaxed">${text}</div>`,
+                showCancelButton: true,
+                confirmButtonText: confirmText,
+                cancelButtonText: cancelText,
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    container: 'backdrop-blur-md bg-slate-900/40',
+                    popup: 'simandor-centered-swal max-w-sm sm:max-w-md w-full text-center',
+                    title: 'm-0 p-0',
+                    htmlContainer: 'm-0 p-0 text-xs text-slate-600 font-medium',
+                    actions: 'grid grid-cols-2 gap-3 w-full mt-6',
+                    cancelButton: 'w-full inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-3 rounded-xl transition-all border border-slate-200 cursor-pointer',
+                    confirmButton: 'w-full inline-flex items-center justify-center bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-4 py-3 rounded-xl transition-all shadow-md shadow-rose-200 cursor-pointer'
+                }
+            });
+        };
+
+        // DOM Ready Handler & Session / Error Trigger
         document.addEventListener('DOMContentLoaded', function () {
             if (window.lucide) {
                 lucide.createIcons();
             }
+
+            {{-- 1. Validation Errors ($errors) --}}
+            @if ($errors->any())
+                @php
+                    $errItems = [];
+                    foreach ($errors->all() as $err) {
+                        $errItems[] = '• ' . addslashes(e($err));
+                    }
+                    $errHtml = implode('<br>', $errItems);
+                @endphp
+                showAlert('error', 'Terjadi Kesalahan Validasi', '{!! $errHtml !!}');
+            @elseif (session('error'))
+                showAlert('error', 'Gagal Memproses Data', "{{ addslashes(session('error')) }}");
+            @elseif (session('success'))
+                showAlert('success', 'Berhasil', "{{ addslashes(session('success')) }}");
+            @elseif (session('warning'))
+                showAlert('warning', 'Peringatan', "{{ addslashes(session('warning')) }}");
+            @elseif (session('info'))
+                showAlert('info', 'Informasi', "{{ addslashes(session('info')) }}");
+            @endif
         });
+
+        // Global Form Interceptor for native confirm(...)
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            const onsubmitAttr = form.getAttribute('onsubmit');
+
+            if (onsubmitAttr && onsubmitAttr.includes('confirm(')) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+
+                let match = onsubmitAttr.match(/confirm\((['"])(.*?)\1\)/);
+                let msg = match ? match[2] : 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
+
+                form.removeAttribute('onsubmit');
+
+                showConfirm({
+                    title: 'Konfirmasi Hapus Data',
+                    text: msg,
+                    confirmText: 'Ya, Hapus Data',
+                    cancelText: 'Batal'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    } else {
+                        form.setAttribute('onsubmit', onsubmitAttr);
+                    }
+                });
+            }
+        }, true);
     </script>
 </body>
 

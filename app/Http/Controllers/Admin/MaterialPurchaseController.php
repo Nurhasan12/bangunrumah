@@ -15,28 +15,30 @@ class MaterialPurchaseController extends Controller
     public function store(Request $request, Project $project)
     {
         $v = $request->validate([
-            'item_name'       => 'required|string|max:255',
-            'purchase_date'   => 'required|date',
-            'unit_price'      => 'required|integer|min:0',
-            'quantity'        => 'required|numeric|min:0.01',
-            'purpose'         => 'nullable|string',
-            'allocation_mode' => 'required|in:otomatis,manual',
-            'allocations'     => 'nullable|array',
+            'purchase_category_id' => 'nullable|exists:purchase_categories,id',
+            'item_name'            => 'required|string|max:255',
+            'purchase_date'        => 'required|date',
+            'unit_price'           => 'required|integer|min:0',
+            'quantity'             => 'required|numeric|min:0.01',
+            'purpose'              => 'nullable|string',
+            'allocation_mode'      => 'required|in:otomatis,manual',
+            'allocations'          => 'nullable|array',
         ]);
 
         $totalPrice = (int) ($v['unit_price'] * $v['quantity']);
 
         DB::transaction(function () use ($project, $v, $totalPrice, $request) {
             $purchase = MaterialPurchase::create([
-                'project_id'      => $project->id,
-                'item_name'       => $v['item_name'],
-                'purchase_date'   => $v['purchase_date'],
-                'unit_price'      => $v['unit_price'],
-                'quantity'        => $v['quantity'],
-                'total_price'     => $totalPrice,
-                'purpose'         => $v['purpose'] ?? null,
-                'allocation_mode' => $v['allocation_mode'],
-                'created_by'      => auth()->id(),
+                'project_id'           => $project->id,
+                'purchase_category_id' => $v['purchase_category_id'] ?? null,
+                'item_name'            => $v['item_name'],
+                'purchase_date'        => $v['purchase_date'],
+                'unit_price'           => $v['unit_price'],
+                'quantity'             => $v['quantity'],
+                'total_price'          => $totalPrice,
+                'purpose'              => $v['purpose'] ?? null,
+                'allocation_mode'      => $v['allocation_mode'],
+                'created_by'           => auth()->id(),
             ]);
 
             $this->allocatePurchaseToMaterials($purchase, $project, $v['allocation_mode'], $request->input('allocations', []));
@@ -48,13 +50,14 @@ class MaterialPurchaseController extends Controller
     public function update(Request $request, Project $project, MaterialPurchase $purchase)
     {
         $v = $request->validate([
-            'item_name'       => 'required|string|max:255',
-            'purchase_date'   => 'required|date',
-            'unit_price'      => 'required|integer|min:0',
-            'quantity'        => 'required|numeric|min:0.01',
-            'purpose'         => 'nullable|string',
-            'allocation_mode' => 'required|in:otomatis,manual',
-            'allocations'     => 'nullable|array',
+            'purchase_category_id' => 'nullable|exists:purchase_categories,id',
+            'item_name'            => 'required|string|max:255',
+            'purchase_date'        => 'required|date',
+            'unit_price'           => 'required|integer|min:0',
+            'quantity'             => 'required|numeric|min:0.01',
+            'purpose'              => 'nullable|string',
+            'allocation_mode'      => 'required|in:otomatis,manual',
+            'allocations'          => 'nullable|array',
         ]);
 
         $totalPrice = (int) ($v['unit_price'] * $v['quantity']);
@@ -65,13 +68,14 @@ class MaterialPurchaseController extends Controller
 
             // Update purchase record
             $purchase->update([
-                'item_name'       => $v['item_name'],
-                'purchase_date'   => $v['purchase_date'],
-                'unit_price'      => $v['unit_price'],
-                'quantity'        => $v['quantity'],
-                'total_price'     => $totalPrice,
-                'purpose'         => $v['purpose'] ?? null,
-                'allocation_mode' => $v['allocation_mode'],
+                'purchase_category_id' => $v['purchase_category_id'] ?? null,
+                'item_name'            => $v['item_name'],
+                'purchase_date'        => $v['purchase_date'],
+                'unit_price'           => $v['unit_price'],
+                'quantity'             => $v['quantity'],
+                'total_price'          => $totalPrice,
+                'purpose'              => $v['purpose'] ?? null,
+                'allocation_mode'      => $v['allocation_mode'],
             ]);
 
             // Apply new allocations

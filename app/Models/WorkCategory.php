@@ -50,9 +50,25 @@ class WorkCategory extends Model
         return $this->workItems->sum('jasa_terpakai');
     }
 
+    // Average progress percent of work items in this category
+    public function progressPercent(): int
+    {
+        if ($this->workItems->isEmpty()) {
+            return 0;
+        }
+
+        return (int) round($this->workItems->avg('progress_percent'));
+    }
+
     // Total anggaran bahan kategori ini
     public function totalBudgetBahan(): int
     {
         return $this->materials->sum(fn($m) => (int) ($m->volume * $m->unit_price));
+    }
+
+    // Total bahan terpakai kategori ini
+    public function totalBahanTerpakai(): int
+    {
+        return $this->materials->sum(fn($m) => (int) ($m->bahan_terpakai * $m->unit_price));
     }
 }

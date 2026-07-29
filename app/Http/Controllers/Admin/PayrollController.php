@@ -8,6 +8,7 @@ use App\Models\Payroll;
 use App\Models\PayrollDetail;
 use App\Models\Attendance;
 use App\Models\Kasbon;
+use App\Models\KasbonPayment;
 use App\Models\Worker;
 use App\Models\WorkItem;
 use App\Models\PayrollWorkItemAllocation;
@@ -71,10 +72,12 @@ class PayrollController extends Controller
 
             $pendingKasbons = Kasbon::where('worker_id', $worker->id)
                 ->where('project_id', $project->id)
-                ->whereIn('status', ['belum_lunas', 'dicicil'])->get();
+                ->whereIn('status', ['belum_lunas', 'dicicil'])
+                ->with('payments')
+                ->get();
 
             $customDeductions = $request->input('kasbon_deduction', []);
-            $kasbonTotal     = $pendingKasbons->sum('amount');
+            $kasbonTotal     = $pendingKasbons->sum(fn($kb) => $kb->sisaKasbon());
 
             if (isset($customDeductions[$worker->id])) {
                 $kasbonDeduction = min((int) $customDeductions[$worker->id], $kasbonTotal);
@@ -95,25 +98,29 @@ class PayrollController extends Controller
                 'net_amount'       => $netAmount,
             ]);
 
-            // Kurangi kasbon per-kasbon secara FIFO (terlama dulu)
+            // Catat pemotongan kasbon per-kasbon secara FIFO (terlama dulu)
             $remainingDeduction = $kasbonDeduction;
+            $periodLabel = $start->format('d M Y') . ' – ' . $end->format('d M Y');
             foreach ($pendingKasbons->sortBy('date') as $kb) {
                 if ($remainingDeduction <= 0) break;
 
-                if ($remainingDeduction >= $kb->amount) {
-                    $remainingDeduction -= $kb->amount;
-                    $kb->update([
-                        'status'                 => 'lunas',
-                        'deducted_in_payroll_id' => $payroll->id,
-                    ]);
-                } else {
-                    $kb->update([
-                        'amount'                 => $kb->amount - $remainingDeduction,
-                        'status'                 => 'dicicil',
-                        'deducted_in_payroll_id' => $payroll->id,
-                    ]);
-                    $remainingDeduction = 0;
-                }
+                $sisa = $kb->sisaKasbon();
+                if ($sisa <= 0) continue;
+
+                $payAmount = min($remainingDeduction, $sisa);
+
+                KasbonPayment::create([
+                    'kasbon_id'    => $kb->id,
+                    'payroll_id'   => $payroll->id,
+                    'payment_date' => $end->toDateString(),
+                    'amount'       => $payAmount,
+                    'notes'        => "Dipotong dari Payroll Periode {$periodLabel}",
+                ]);
+
+                $kb->update(['deducted_in_payroll_id' => $payroll->id]);
+                $kb->updateStatus();
+
+                $remainingDeduction -= $payAmount;
             }
         }
 
@@ -139,6 +146,7 @@ class PayrollController extends Controller
                     ]);
                 }
             }
+            $this->adjustKasbonFundSourceOnPayment($project, $payroll, true);
         } elseif ($newStatus === 'draft') {
             foreach ($payroll->details as $detail) {
                 if ($detail->isPaid()) {
@@ -149,6 +157,7 @@ class PayrollController extends Controller
                     ]);
                 }
             }
+            $this->adjustKasbonFundSourceOnPayment($project, $payroll, false);
         }
 
         $payroll->load('details');
@@ -176,6 +185,7 @@ class PayrollController extends Controller
                 'status'  => 'dibayar',
                 'paid_at' => now(),
             ]);
+            $this->adjustKasbonFundSourceOnPayment($project, $payroll, true);
         } else {
             $this->rollbackPayrollDetailAllocations($detail);
 
@@ -183,6 +193,7 @@ class PayrollController extends Controller
                 'status'  => 'belum_dibayar',
                 'paid_at' => null,
             ]);
+            $this->adjustKasbonFundSourceOnPayment($project, $payroll, false);
         }
 
         $payroll->load('details');
@@ -249,6 +260,8 @@ class PayrollController extends Controller
             }
         }
 
+        $this->adjustKasbonFundSourceOnPayment($project, $payroll, true);
+
         $payroll->load('details');
         $payroll->syncStatus();
 
@@ -261,12 +274,39 @@ class PayrollController extends Controller
             $this->rollbackPayrollDetailAllocations($detail);
         }
 
-        Kasbon::where('deducted_in_payroll_id', $payroll->id)
-            ->update(['status' => 'belum_lunas', 'deducted_in_payroll_id' => null]);
+        $this->adjustKasbonFundSourceOnPayment($project, $payroll, false);
+
+        $affectedKasbonIds = KasbonPayment::where('payroll_id', $payroll->id)->pluck('kasbon_id')->unique();
+        KasbonPayment::where('payroll_id', $payroll->id)->delete();
+
+        foreach (Kasbon::whereIn('id', $affectedKasbonIds)->get() as $kb) {
+            $kb->update(['deducted_in_payroll_id' => null]);
+            $kb->updateStatus();
+        }
 
         $payroll->delete();
 
         return back()->with('success', 'Payroll dihapus, pemotongan anggaran jasa & kasbon dikembalikan.');
+    }
+
+    private function adjustKasbonFundSourceOnPayment(Project $project, Payroll $payroll, bool $isPaid): void
+    {
+        $kasbonBahanIds = KasbonPayment::where('payroll_id', $payroll->id)
+            ->whereHas('kasbon', fn($q) => $q->where('fund_source', 'bahan'))
+            ->pluck('kasbon_id')
+            ->unique();
+
+        $kasbonBahan = Kasbon::whereIn('id', $kasbonBahanIds)->get();
+
+        $kasbonController = new KasbonController();
+
+        foreach ($kasbonBahan as $kb) {
+            if ($isPaid) {
+                $kasbonController->rollbackKasbonFromBahan($project, $kb->amount);
+            } else {
+                $kasbonController->allocateKasbonToBahan($project, $kb->amount);
+            }
+        }
     }
 
     private function allocatePayrollDetailToWorkItems(Project $project, PayrollDetail $detail, string $mode, array $manualAllocations = []): void

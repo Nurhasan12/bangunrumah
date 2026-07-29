@@ -12,6 +12,7 @@ class MaterialPurchase extends Model
 
     protected $fillable = [
         'project_id',
+        'purchase_category_id',
         'item_name',
         'purchase_date',
         'unit_price',
@@ -32,6 +33,11 @@ class MaterialPurchase extends Model
     public function project()
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(PurchaseCategory::class, 'purchase_category_id');
     }
 
     public function allocations()
