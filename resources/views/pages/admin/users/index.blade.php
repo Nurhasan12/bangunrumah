@@ -2,38 +2,38 @@
 
     {{-- Breadcrumb --}}
     <nav class="flex items-center gap-2 text-xs text-slate-400 mb-6">
-        <a href="{{ route('admin.dashboard') }}" class="hover:text-primary-600 transition-colors">Dashboard</a>
+        <a href="{{ route('admin.dashboard') }}" class="hover:text-emerald-600 transition-colors">Dashboard</a>
         <i data-lucide="chevron-right" class="w-3 h-3"></i>
         <span class="text-slate-600 font-medium">Manajemen User</span>
     </nav>
 
-    <div x-data="{ addOpen: false, editOpen: false, editUser: {} }">
+    <div x-data="{ addOpen: false, editOpen: false, editUser: {} }" class="space-y-6">
 
         {{-- Header --}}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h1 class="text-xl font-bold text-slate-800 flex items-center gap-2">
-                    <i data-lucide="users" class="w-5 h-5 text-primary-600"></i>
-                    Manajemen User
+                    <i data-lucide="users" class="w-5 h-5 text-emerald-600"></i>
+                    Manajemen User & Hak Akses
                 </h1>
-                <p class="text-xs text-slate-500 mt-0.5">Kelola akun pengguna dan hak akses sistem</p>
+                <p class="text-xs text-slate-500 mt-0.5">Kelola akun pengguna, hak akses peran (Admin & Mandor), dan pendaftaran akun baru</p>
             </div>
             <button @click="addOpen = true"
-                class="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition-all shadow-sm hover:shadow-md">
-                <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah User
+                class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition-all shadow-sm hover:shadow-md">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah User Baru
             </button>
         </div>
 
-        {{-- Alert --}}
+        {{-- Alert Notification --}}
         @if(session('success'))
-            <div class="mb-4 flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium px-4 py-3 rounded-xl">
-                <i data-lucide="check-circle" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+            <div class="flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-3 rounded-xl shadow-2xs">
+                <i data-lucide="check-circle" class="w-4.5 h-4.5 shrink-0 text-emerald-600"></i>
                 {{ session('success') }}
             </div>
         @endif
         @if(session('error'))
-            <div class="mb-4 flex items-center gap-3 bg-red-50 border border-red-200 text-red-800 text-sm font-medium px-4 py-3 rounded-xl">
-                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-red-500"></i>
+            <div class="flex items-center gap-3 bg-red-50 border border-red-200 text-red-800 text-xs font-semibold px-4 py-3 rounded-xl shadow-2xs">
+                <i data-lucide="alert-circle" class="w-4.5 h-4.5 shrink-0 text-red-500"></i>
                 {{ session('error') }}
             </div>
         @endif
@@ -43,90 +43,96 @@
             $admins  = $users->where('role', 'admin')->count();
             $mandors = $users->where('role', 'mandor')->count();
         @endphp
-        <div class="grid grid-cols-3 gap-4 mb-6">
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total User</span>
-                    <div class="w-8 h-8 rounded-lg bg-primary-50 flex items-center justify-center">
-                        <i data-lucide="users" class="w-4 h-4 text-primary-500"></i>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total User</span>
+                    <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="users" class="w-4 h-4"></i>
                     </div>
                 </div>
                 <div class="text-2xl font-extrabold text-slate-800">{{ $users->count() }}</div>
+                <div class="text-[11px] text-slate-400 mt-1">Terdaftar dalam sistem</div>
             </div>
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Admin</span>
-                    <div class="w-8 h-8 rounded-lg bg-violet-50 flex items-center justify-center">
-                        <i data-lucide="shield-check" class="w-4 h-4 text-violet-500"></i>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Admin (Akses Penuh)</span>
+                    <div class="w-7 h-7 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
                     </div>
                 </div>
                 <div class="text-2xl font-extrabold text-slate-800">{{ $admins }}</div>
+                <div class="text-[11px] text-slate-400 mt-1">Pengelola sistem utama</div>
             </div>
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Mandor</span>
-                    <div class="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center">
-                        <i data-lucide="hard-hat" class="w-4 h-4 text-amber-500"></i>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Mandor Lapangan</span>
+                    <div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <i data-lucide="hard-hat" class="w-4 h-4"></i>
                     </div>
                 </div>
                 <div class="text-2xl font-extrabold text-slate-800">{{ $mandors }}</div>
+                <div class="text-[11px] text-slate-400 mt-1">Input absensi & progres</div>
             </div>
         </div>
 
         {{-- User Table --}}
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
-                <h2 class="text-sm font-bold text-slate-700">Daftar Pengguna</h2>
-                <span class="text-xs text-slate-400">{{ $users->count() }} user terdaftar</span>
+                <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                    Daftar Pengguna & Hak Akses
+                </h2>
+                <span class="text-xs text-slate-500 font-medium">{{ $users->count() }} user terdaftar</span>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="w-full text-xs">
                     <thead>
-                        <tr class="border-b border-slate-100 text-slate-400 text-xs font-semibold uppercase tracking-wider">
+                        <tr class="border-b border-slate-100 text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
                             <th class="text-left px-5 py-3">Pengguna</th>
                             <th class="text-left px-3 py-3">Email</th>
                             <th class="text-left px-3 py-3">No. Telepon</th>
-                            <th class="text-center px-3 py-3">Role</th>
-                            <th class="text-center px-3 py-3">Bergabung</th>
+                            <th class="text-center px-3 py-3">Role / Akses</th>
+                            <th class="text-center px-3 py-3">Tanggal Buat</th>
                             <th class="text-right px-5 py-3">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-50">
                         @foreach($users as $user)
                             <tr class="hover:bg-slate-50/60 transition-colors group">
-                                <td class="px-5 py-4">
+                                <td class="px-5 py-3.5">
                                     <div class="flex items-center gap-3">
-                                        <div class="w-9 h-9 rounded-xl {{ $user->role === 'admin' ? 'bg-violet-100 text-violet-700' : 'bg-amber-100 text-amber-700' }} flex items-center justify-center font-bold text-sm shrink-0">
+                                        <div class="w-9 h-9 rounded-xl {{ $user->role === 'admin' ? 'bg-violet-100 text-violet-700' : 'bg-amber-100 text-amber-700' }} flex items-center justify-center font-bold text-xs shrink-0">
                                             {{ strtoupper(substr($user->name, 0, 1)) }}
                                         </div>
                                         <div>
-                                            <div class="font-semibold text-slate-800 text-sm">
+                                            <div class="font-bold text-slate-800 text-xs">
                                                 {{ $user->name }}
                                                 @if($user->id === auth()->id())
-                                                    <span class="ml-1 text-[10px] font-bold bg-primary-100 text-primary-700 px-1.5 py-0.5 rounded-full">Anda</span>
+                                                    <span class="ml-1 text-[10px] font-extrabold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">Akun Anda</span>
                                                 @endif
                                             </div>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-3 py-4 text-slate-500 text-xs">{{ $user->email }}</td>
-                                <td class="px-3 py-4 text-slate-500 text-xs">{{ $user->phone ?? '—' }}</td>
-                                <td class="px-3 py-4 text-center">
+                                <td class="px-3 py-3.5 text-slate-600 font-medium">{{ $user->email }}</td>
+                                <td class="px-3 py-3.5 text-slate-600">{{ $user->phone ?? '—' }}</td>
+                                <td class="px-3 py-3.5 text-center">
                                     @if($user->role === 'admin')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-violet-100 text-violet-700 border border-violet-200">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-violet-100 text-violet-700 border border-violet-200">
                                             <i data-lucide="shield-check" class="w-3 h-3"></i> Admin
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700 border border-amber-200">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-700 border border-amber-200">
                                             <i data-lucide="hard-hat" class="w-3 h-3"></i> Mandor
                                         </span>
                                     @endif
                                 </td>
-                                <td class="px-3 py-4 text-center text-xs text-slate-400">
+                                <td class="px-3 py-3.5 text-center text-slate-400">
                                     {{ $user->created_at->format('d M Y') }}
                                 </td>
-                                <td class="px-5 py-4 text-right">
-                                    <div class="flex items-center justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-all">
+                                <td class="px-5 py-3.5 text-right">
+                                    <div class="flex items-center justify-end gap-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all">
                                         {{-- Edit Button --}}
                                         <button
                                             @click="editUser = {
@@ -136,11 +142,11 @@
                                                 phone: '{{ $user->phone ?? '' }}',
                                                 role: '{{ $user->role }}'
                                             }; editOpen = true"
-                                            class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-primary-600 px-2.5 py-1.5 rounded-lg hover:bg-primary-50 transition-all">
+                                            class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-emerald-600 px-2.5 py-1.5 rounded-lg hover:bg-emerald-50 transition-all">
                                             <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit
                                         </button>
 
-                                        {{-- Delete Button (tidak bisa hapus diri sendiri) --}}
+                                        {{-- Delete Button (cannot delete self) --}}
                                         @if($user->id !== auth()->id())
                                             <form action="{{ route('admin.users.destroy', $user) }}" method="POST"
                                                 onsubmit="return confirm('Hapus user {{ addslashes($user->name) }}? Tindakan ini tidak dapat dibatalkan.')">
@@ -174,9 +180,9 @@
             <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" @click="addOpen = false"></div>
             <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-200 overflow-hidden">
                 {{-- Modal Header --}}
-                <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-primary-50 to-blue-50">
+                <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-emerald-50 to-teal-50">
                     <div class="flex items-center gap-2">
-                        <div class="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
+                        <div class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center">
                             <i data-lucide="user-plus" class="w-4 h-4 text-white"></i>
                         </div>
                         <div>
@@ -196,22 +202,22 @@
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Lengkap *</label>
                             <input type="text" name="name" required placeholder="Nama pengguna"
-                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition">
+                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition font-bold">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1.5">Email *</label>
                             <input type="email" name="email" required placeholder="email@example.com"
-                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition">
+                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1.5">No. Telepon</label>
                             <input type="text" name="phone" placeholder="08xxxxxxxxxx"
-                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition">
+                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1.5">Role / Hak Akses *</label>
                             <select name="role" required
-                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition bg-white">
+                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition bg-white">
                                 <option value="mandor">Mandor — Akses lapangan</option>
                                 <option value="admin">Admin — Akses penuh</option>
                             </select>
@@ -219,16 +225,16 @@
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1.5">Password *</label>
                             <input type="password" name="password" required placeholder="Minimal 8 karakter"
-                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition">
+                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition">
                         </div>
                     </div>
                     <div class="flex items-center gap-3 pt-2 border-t border-slate-100">
                         <button type="submit"
-                            class="flex-1 bg-primary-600 hover:bg-primary-700 text-white font-semibold text-sm py-2.5 rounded-xl transition-all shadow-sm">
-                            Simpan User
+                            class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 rounded-xl transition-all shadow-sm">
+                            Simpan User Baru
                         </button>
                         <button type="button" @click="addOpen = false"
-                            class="px-4 py-2.5 text-sm text-slate-500 rounded-xl hover:bg-slate-100 transition-all font-medium">
+                            class="px-4 py-2.5 text-xs text-slate-500 rounded-xl hover:bg-slate-100 transition-all font-medium">
                             Batal
                         </button>
                     </div>
@@ -273,22 +279,22 @@
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Lengkap *</label>
                             <input type="text" name="name" :value="editUser.name" required
-                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition">
+                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition font-bold">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1.5">Email *</label>
                             <input type="email" name="email" :value="editUser.email" required
-                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition">
+                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1.5">No. Telepon</label>
                             <input type="text" name="phone" :value="editUser.phone"
-                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition">
+                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1.5">Role / Hak Akses *</label>
                             <select name="role" required x-init="$watch('editUser', v => $el.value = v.role)"
-                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition bg-white">
+                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition bg-white">
                                 <option value="mandor">Mandor — Akses lapangan</option>
                                 <option value="admin">Admin — Akses penuh</option>
                             </select>
@@ -299,16 +305,16 @@
                                 <span class="font-normal text-slate-400">(kosongkan jika tidak ingin ubah)</span>
                             </label>
                             <input type="password" name="password" placeholder="Minimal 8 karakter"
-                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition">
+                                class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition">
                         </div>
                     </div>
                     <div class="flex items-center gap-3 pt-2 border-t border-slate-100">
                         <button type="submit"
-                            class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm py-2.5 rounded-xl transition-all shadow-sm">
+                            class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs py-2.5 rounded-xl transition-all shadow-sm">
                             Simpan Perubahan
                         </button>
                         <button type="button" @click="editOpen = false"
-                            class="px-4 py-2.5 text-sm text-slate-500 rounded-xl hover:bg-slate-100 transition-all font-medium">
+                            class="px-4 py-2.5 text-xs text-slate-500 rounded-xl hover:bg-slate-100 transition-all font-medium">
                             Batal
                         </button>
                     </div>

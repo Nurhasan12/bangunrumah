@@ -167,43 +167,39 @@ new #[Title('Security settings')] class extends Component {
 }; ?>
 
 <section class="w-full">
-    @include('partials.settings-heading')
-
-    <flux:heading class="sr-only">{{ __('Security settings') }}</flux:heading>
-
     <x-pages::settings.layout :heading="__('Update password')" :subheading="__('Ensure your account is using a long, random password to stay secure')">
-        <form method="POST" wire:submit="updatePassword" class="mt-6 space-y-6">
-            <flux:input
-                wire:model="current_password"
-                :label="__('Current password')"
-                type="password"
-                required
-                autocomplete="current-password"
-                viewable
-            />
-            <flux:input
-                wire:model="password"
-                :label="__('New password')"
-                type="password"
-                required
-                autocomplete="new-password"
-                passwordrules="{{ \Illuminate\Validation\Rules\Password::defaults()->toPasswordRulesString() }}"
-                viewable
-            />
-            <flux:input
-                wire:model="password_confirmation"
-                :label="__('Confirm password')"
-                type="password"
-                required
-                autocomplete="new-password"
-                passwordrules="{{ \Illuminate\Validation\Rules\Password::defaults()->toPasswordRulesString() }}"
-                viewable
-            />
+        <form method="POST" wire:submit="updatePassword" class="mt-4 space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Password saat ini *</label>
+                <input wire:model="current_password" type="password" required autocomplete="current-password"
+                    placeholder="••••••••"
+                    class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                @error('current_password') <span class="text-xs text-rose-600 font-medium mt-1 block">{{ $message }}</span> @enderror
+            </div>
 
-            <div class="flex items-center gap-4">
-                <flux:button variant="primary" type="submit" data-test="update-password-button">
-                    {{ __('Save') }}
-                </flux:button>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Password Baru *</label>
+                <input wire:model="password" type="password" required autocomplete="new-password"
+                    placeholder="Minimal 8 karakter"
+                    class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                @error('password') <span class="text-xs text-rose-600 font-medium mt-1 block">{{ $message }}</span> @enderror
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Konfirmasi Password Baru *</label>
+                <input wire:model="password_confirmation" type="password" required autocomplete="new-password"
+                    placeholder="Ketik ulang password baru"
+                    class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                @error('password_confirmation') <span class="text-xs text-rose-600 font-medium mt-1 block">{{ $message }}</span> @enderror
+            </div>
+
+            <div class="pt-2 flex items-center justify-between">
+                <button type="submit" data-test="update-password-button"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl transition-all shadow-sm flex items-center gap-1.5">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i> Perbarui Password
+                </button>
+
+                <span class="text-xs font-bold text-emerald-600" x-data="{ show: false }" x-on:password-updated.window="show = true; setTimeout(() => show = false, 2000)" x-show="show" x-cloak>✓ Password Tersimpan</span>
             </div>
         </form>
 

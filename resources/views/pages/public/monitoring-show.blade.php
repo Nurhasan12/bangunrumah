@@ -133,28 +133,48 @@
                 @foreach ($project->workCategories as $cat)
                     <div x-show="selectedFloor === 'all' || selectedFloor === '{{ $cat->floor }}'"
                         class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 overflow-hidden shadow-xs space-y-0">
-                        {{-- Category Header --}}
-                        <div class="bg-slate-50/90 px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
+                        {{-- Category Header (Left: Name & Floor, Right: Status & Process Bar) --}}
+                        <div class="bg-slate-50/90 px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
+                            {{-- Left: Category Name & Floor --}}
+                            <div class="flex items-center gap-2 min-w-0 flex-1">
                                 <span class="w-2.5 h-2.5 rounded-full bg-teal-500 shrink-0"></span>
-                                <h4 class="text-xs font-bold text-slate-800 truncate">{{ $cat->name }}</h4>
+                                <h4 class="text-xs sm:text-sm font-extrabold text-slate-800 truncate">{{ $cat->name }}</h4>
                                 <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-white text-slate-600 border border-slate-200 shrink-0">
                                     {{ $cat->floorLabel() }}
                                 </span>
                             </div>
-                            <span class="text-xs font-extrabold text-teal-700 shrink-0">
-                                {{ $cat->progressPercent() }}%
-                            </span>
+
+                            @php
+                                $catProgress = $cat->progressPercent();
+                                $catStatusBg = $catProgress >= 100 ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : ($catProgress > 0 ? 'bg-sky-100 text-sky-800 border-sky-200' : 'bg-slate-100 text-slate-500 border-slate-200');
+                                $catStatusText = $catProgress >= 100 ? '✓ Selesai' : ($catProgress > 0 ? '⏳ Dalam Proses' : 'Belum Mulai');
+                            @endphp
+
+                            {{-- Right: Status Badge & Process Bar side-by-side --}}
+                            <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                                <span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $catStatusBg }} border">
+                                    {{ $catStatusText }}
+                                </span>
+                                <div class="flex items-center gap-2 w-28 sm:w-32">
+                                    <div class="flex-1 bg-slate-200/80 rounded-full h-2 overflow-hidden border border-slate-200">
+                                        <div class="bg-gradient-to-r from-teal-500 to-emerald-500 h-full rounded-full transition-all duration-300"
+                                            style="width: {{ $catProgress }}%"></div>
+                                    </div>
+                                    <span class="text-xs font-black text-teal-700 w-9 text-right shrink-0">
+                                        {{ $catProgress }}%
+                                    </span>
+                                </div>
+                            </div>
                         </div>
 
-                        {{-- Desktop Table View (hidden on small mobile screens) --}}
+                        {{-- Desktop Table View --}}
                         <div class="hidden sm:block overflow-x-auto">
                             <table class="w-full text-xs">
                                 <thead>
                                     <tr class="bg-slate-50/40 text-slate-400 font-semibold uppercase text-[10px] border-b border-slate-100">
                                         <th class="text-left px-5 py-2.5">Detail Pekerjaan</th>
-                                        <th class="text-center px-3 py-2.5">Status</th>
-                                        <th class="text-right px-5 py-2.5 min-w-[220px]">Persentase Progress</th>
+                                        <th class="text-center px-3 py-2.5 w-32">Status</th>
+                                        <th class="text-right px-5 py-2.5 w-48">Persentase Progress</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
@@ -165,26 +185,26 @@
                                             </td>
                                             <td class="px-3 py-3 text-center whitespace-nowrap">
                                                 @if ($item->progress_percent >= 100)
-                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                                    <span class="inline-flex items-center justify-center w-28 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                                                         ✓ Selesai
                                                     </span>
                                                 @elseif ($item->progress_percent > 0)
-                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200">
+                                                    <span class="inline-flex items-center justify-center w-28 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200">
                                                         ⏳ Dalam Proses
                                                     </span>
                                                 @else
-                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200">
+                                                    <span class="inline-flex items-center justify-center w-28 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200">
                                                         Belum Mulai
                                                     </span>
                                                 @endif
                                             </td>
                                             <td class="px-5 py-3 text-right">
                                                 <div class="flex items-center justify-end gap-3">
-                                                    <div class="w-32 bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200 shrink-0">
+                                                    <div class="w-28 bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200 shrink-0">
                                                         <div class="bg-gradient-to-r from-teal-500 to-emerald-500 h-full rounded-full transition-all duration-300"
                                                             style="width: {{ min(100, $item->progress_percent) }}%"></div>
                                                     </div>
-                                                    <span class="font-extrabold text-teal-700 text-xs w-10 text-right">
+                                                    <span class="font-extrabold text-teal-700 text-xs w-9 text-right shrink-0">
                                                         {{ $item->progress_percent }}%
                                                     </span>
                                                 </div>
@@ -201,25 +221,25 @@
                             </table>
                         </div>
 
-                        {{-- Mobile Cards List View (App-like layout for smartphones) --}}
+                        {{-- Mobile Cards List View --}}
                         <div class="block sm:hidden divide-y divide-slate-100">
                             @forelse ($cat->workItems as $item)
                                 <div class="p-3.5 space-y-2 hover:bg-teal-50/20 transition-all">
-                                    <div class="flex items-start justify-between gap-2">
+                                    <div class="flex items-center justify-between gap-2">
                                         <h5 class="text-xs font-bold text-slate-800 leading-snug">
                                             {{ $item->name }}
                                         </h5>
                                         <div class="shrink-0">
                                             @if ($item->progress_percent >= 100)
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                                <span class="inline-flex items-center justify-center w-24 px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                                                     ✓ Selesai
                                                 </span>
                                             @elseif ($item->progress_percent > 0)
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-sky-100 text-sky-800 border border-sky-200">
+                                                <span class="inline-flex items-center justify-center w-24 px-2 py-0.5 rounded-full text-[9px] font-bold bg-sky-100 text-sky-800 border border-sky-200">
                                                     ⏳ Dalam Proses
                                                 </span>
                                             @else
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 text-slate-500 border border-slate-200">
+                                                <span class="inline-flex items-center justify-center w-24 px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 text-slate-500 border border-slate-200">
                                                     Belum Mulai
                                                 </span>
                                             @endif
@@ -231,7 +251,7 @@
                                             <div class="bg-gradient-to-r from-teal-500 to-emerald-500 h-full rounded-full transition-all duration-300"
                                                 style="width: {{ min(100, $item->progress_percent) }}%"></div>
                                         </div>
-                                        <span class="font-black text-teal-700 text-xs shrink-0">
+                                        <span class="font-black text-teal-700 text-xs shrink-0 w-8 text-right">
                                             {{ $item->progress_percent }}%
                                         </span>
                                     </div>

@@ -77,48 +77,50 @@ new #[Title('Profile settings')] class extends Component {
 }; ?>
 
 <section class="w-full">
-    @include('partials.settings-heading')
-
-    <flux:heading class="sr-only">{{ __('Profile settings') }}</flux:heading>
-
-    <x-pages::settings.layout :heading="__('Profile')" :subheading="__('Update your name and email address')">
-        <form wire:submit="updateProfileInformation" class="my-6 w-full space-y-6">
-            <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" />
+    <x-pages::settings.layout :heading="__('Profil Saya')" :subheading="__('Perbarui nama dan alamat email akun Anda')">
+        <form wire:submit="updateProfileInformation" class="my-4 w-full space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Lengkap *</label>
+                <input wire:model="name" type="text" required autocomplete="name"
+                    class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 font-bold focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                @error('name') <span class="text-xs text-rose-600 font-medium mt-1 block">{{ $message }}</span> @enderror
+            </div>
 
             <div>
-                <flux:input wire:model="email" :label="__('Email')" type="email" required autocomplete="email" />
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Alamat Email *</label>
+                <input wire:model="email" type="email" required autocomplete="email"
+                    class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                @error('email') <span class="text-xs text-rose-600 font-medium mt-1 block">{{ $message }}</span> @enderror
 
                 @if ($this->hasUnverifiedEmail)
-                    <div>
-                        <flux:text class="mt-4">
-                            {{ __('Your email address is unverified.') }}
-
-                            <flux:link class="text-sm cursor-pointer" wire:click.prevent="resendVerificationNotification">
-                                {{ __('Click here to re-send the verification email.') }}
-                            </flux:link>
-                        </flux:text>
-
+                    <div class="mt-2 text-xs text-amber-700 bg-amber-50 p-3 rounded-xl border border-amber-200">
+                        {{ __('Your email address is unverified.') }}
+                        <button type="button" wire:click.prevent="resendVerificationNotification" class="underline font-bold hover:text-amber-800 ml-1">
+                            {{ __('Click here to re-send the verification email.') }}
+                        </button>
                         @if (session('status') === 'verification-link-sent')
-                            <flux:text class="mt-2 font-medium !dark:text-green-400 !text-green-600">
+                            <p class="mt-1 font-bold text-emerald-600">
                                 {{ __('A new verification link has been sent to your email address.') }}
-                            </flux:text>
+                            </p>
                         @endif
                     </div>
                 @endif
             </div>
 
-            <div class="flex items-center gap-4">
-                <div class="flex items-center justify-end">
-                    <flux:button variant="primary" type="submit" class="w-full" data-test="update-profile-button">
-                        {{ __('Save') }}
-                    </flux:button>
-                </div>
+            <div class="pt-2 flex items-center justify-between">
+                <button type="submit" data-test="update-profile-button"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl transition-all shadow-sm flex items-center gap-1.5">
+                    <i data-lucide="check" class="w-4 h-4"></i> Simpan Profil
+                </button>
 
+                <span class="text-xs font-bold text-emerald-600" x-data="{ show: false }" x-on:profile-updated.window="show = true; setTimeout(() => show = false, 2000)" x-show="show" x-cloak>✓ Profil Tersimpan</span>
             </div>
         </form>
 
         @if ($this->showDeleteUser)
-            <livewire:pages::settings.delete-user-form />
+            <div class="mt-8 pt-6 border-t border-slate-100">
+                <livewire:pages::settings.delete-user-form />
+            </div>
         @endif
     </x-pages::settings.layout>
 </section>

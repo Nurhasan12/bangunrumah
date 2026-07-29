@@ -175,26 +175,44 @@
             x-data="{ open: true }">
             {{-- Responsive Category Header Card --}}
             <div class="p-3.5 sm:px-5 sm:py-3.5 bg-slate-50/90 border-b border-slate-200 space-y-2">
-                {{-- Row 1: Category Name, Badges & Action Buttons --}}
-                <div class="flex items-start justify-between gap-2">
-                    <div class="flex items-start gap-2 min-w-0 flex-1">
-                        <button @click="open=!open" class="text-slate-400 hover:text-slate-600 transition-colors p-1 mt-0.5 shrink-0">
+                {{-- Row 1: Category Name (Left), Status Badge & Progress Bar (Right) --}}
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    {{-- Left Column: Category Name & Floor --}}
+                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                        <button @click="open=!open" class="text-slate-400 hover:text-slate-600 transition-colors p-1 shrink-0">
                             <i :data-lucide="open ? 'chevron-down' : 'chevron-right'" class="w-4 h-4"></i>
                         </button>
-                        <div class="space-y-1 min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                @if ($category->kode)
-                                    <span
-                                        class="text-[10px] font-bold text-primary-700 bg-primary-50 border border-primary-200 px-1.5 py-0.5 rounded shrink-0">{{ $category->kode }}</span>
-                                @endif
-                                <h4 class="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug break-words">
-                                    {{ $category->name }}
-                                </h4>
+                        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                            @if ($category->kode)
                                 <span
-                                    class="text-[10px] font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full shrink-0">{{ $category->floorLabel() }}</span>
-                            </div>
+                                    class="text-[10px] font-bold text-primary-700 bg-primary-50 border border-primary-200 px-1.5 py-0.5 rounded shrink-0">{{ $category->kode }}</span>
+                            @endif
+                            <h4 class="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug break-words">
+                                {{ $category->name }}
+                            </h4>
+                            <span
+                                class="text-[10px] font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full shrink-0">{{ $category->floorLabel() }}</span>
                         </div>
                     </div>
+
+                    @php
+                        $catProg = $category->progressPercent();
+                        $catBadge = $catProg >= 100 ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : ($catProg > 0 ? 'bg-blue-100 text-blue-800 border-blue-200' : 'bg-slate-100 text-slate-500 border-slate-200');
+                        $catStatusLabel = $catProg >= 100 ? '✓ Selesai' : ($catProg > 0 ? '⏳ Dalam Proses' : 'Belum Mulai');
+                    @endphp
+
+                    {{-- Right Column: Status Badge, Progress Bar & Action Buttons --}}
+                    <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+                        <span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $catBadge }} border shadow-2xs shrink-0">
+                            {{ $catStatusLabel }}
+                        </span>
+
+                        <div class="flex items-center gap-1.5 w-28 shrink-0">
+                            <div class="flex-1 bg-slate-200/80 rounded-full h-2 overflow-hidden border border-slate-200">
+                                <div class="bg-primary-600 h-full rounded-full transition-all duration-300" style="width: {{ $catProg }}%"></div>
+                            </div>
+                            <span class="text-[11px] font-extrabold text-primary-700 w-8 text-right shrink-0">{{ $catProg }}%</span>
+                        </div>
 
                     {{-- Action Buttons: Edit Kategori, Hapus Kategori --}}
                     <div class="flex items-center gap-1 shrink-0 pt-0.5">
@@ -244,7 +262,7 @@
                                 class="border-b border-slate-100 bg-slate-50/50 text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
                                 <th class="text-left px-4 py-2.5">Nama Pekerjaan</th>
                                 <th class="text-right px-3 py-2.5">Dana Jasa</th>
-                                <th class="text-center px-3 py-2.5">Status</th>
+                                <th class="text-center px-3 py-2.5 w-28">Status</th>
                                 <th class="text-center px-3 py-2.5 w-36">Progress</th>
                                 <th class="text-right px-3 py-2.5">Terpakai</th>
                                 <th class="text-right px-3 py-2.5">Sisa</th>
@@ -268,7 +286,7 @@
                                         {{ number_format($item->budget_jasa) }}</td>
                                     <td class="px-3 py-3 text-center whitespace-nowrap">
                                         <span
-                                            class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $bc }}">{{ $item->statusLabel() }}</span>
+                                            class="inline-flex items-center justify-center w-24 px-2 py-0.5 rounded-full text-[10px] font-bold {{ $bc }}">{{ $item->statusLabel() }}</span>
                                     </td>
                                     <td class="px-3 py-3 min-w-[110px]">
                                         <div class="flex items-center gap-2">

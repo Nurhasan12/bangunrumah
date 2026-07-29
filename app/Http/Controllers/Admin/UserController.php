@@ -14,7 +14,7 @@ class UserController extends Controller
     private function authorizeAdmin(): void
     {
         if (!auth()->user()?->isAdmin()) {
-            abort(403, 'Hanya admin yang dapat mengakses halaman ini.');
+            abort(403, 'Hanya admin yang dapat mengakses fitur ini.');
         }
     }
 
@@ -23,6 +23,36 @@ class UserController extends Controller
         $this->authorizeAdmin();
         $users = User::orderBy('role')->orderBy('name')->get();
         return view('pages.admin.users.index', compact('users'));
+    }
+
+    public function profileView()
+    {
+        return view('pages.admin.users.profile');
+    }
+
+    public function updateSelf(Request $request)
+    {
+        $user = auth()->user();
+        $validated = $request->validate([
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|email|unique:users,email,' . $user->id,
+            'phone'    => 'nullable|string|max:20',
+            'password' => ['nullable', Password::min(8)],
+        ]);
+
+        $data = [
+            'name'  => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
+        ];
+
+        if (!empty($validated['password'])) {
+            $data['password'] = Hash::make($validated['password']);
+        }
+
+        $user->update($data);
+
+        return back()->with('success', 'Profil Anda berhasil diperbarui!');
     }
 
     public function store(Request $request)
@@ -65,7 +95,6 @@ class UserController extends Controller
             'role'  => $validated['role'],
         ];
 
-        // Hanya update password jika diisi
         if (!empty($validated['password'])) {
             $data['password'] = Hash::make($validated['password']);
         }
@@ -78,7 +107,6 @@ class UserController extends Controller
     public function destroy(User $user)
     {
         $this->authorizeAdmin();
-        // Tidak boleh hapus diri sendiri
         if ($user->id === auth()->id()) {
             return back()->with('error', 'Tidak dapat menghapus akun sendiri!');
         }

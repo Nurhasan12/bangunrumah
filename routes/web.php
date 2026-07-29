@@ -33,6 +33,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('workers', WorkerController::class)->only(['index', 'store', 'update', 'destroy']);
 
         // User management (admin only — checked in controller)
+        Route::post('users/self', [UserController::class, 'updateSelf'])->name('users.update-self');
         Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
 
         Route::prefix('projects/{project}')->name('projects.')->group(function () {
