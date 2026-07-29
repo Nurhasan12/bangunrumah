@@ -12,6 +12,26 @@ class WorkItemController extends Controller
 {
     public function store(Request $request, Project $project)
     {
+        if (!$request->has('category_id') && $request->has('work_category_id')) {
+            $request->merge(['category_id' => $request->work_category_id]);
+        }
+
+        if (!$request->has('progress_percent')) {
+            $progress = $request->input('progress', 0);
+            $request->merge(['progress_percent' => (int) $progress]);
+        }
+
+        if (!$request->has('status')) {
+            $prog = (int) $request->input('progress_percent', 0);
+            $status = 'belum_mulai';
+            if ($prog >= 100) {
+                $status = 'selesai';
+            } elseif ($prog > 0) {
+                $status = 'proses';
+            }
+            $request->merge(['status' => $status]);
+        }
+
         $v = $request->validate([
             'category_id'      => 'required|exists:work_categories,id',
             'name'             => 'required|string|max:255',
@@ -31,6 +51,21 @@ class WorkItemController extends Controller
 
     public function update(Request $request, Project $project, WorkItem $workItem)
     {
+        if (!$request->has('progress_percent') && $request->has('progress')) {
+            $request->merge(['progress_percent' => (int) $request->progress]);
+        }
+
+        if (!$request->has('status')) {
+            $prog = (int) $request->input('progress_percent', $workItem->progress_percent);
+            $status = 'proses';
+            if ($prog <= 0) {
+                $status = 'belum_mulai';
+            } elseif ($prog >= 100) {
+                $status = 'selesai';
+            }
+            $request->merge(['status' => $status]);
+        }
+
         $v = $request->validate([
             'name'             => 'required|string|max:255',
             'budget_jasa'      => 'required|integer|min:0',

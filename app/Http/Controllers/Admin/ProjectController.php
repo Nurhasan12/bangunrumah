@@ -185,9 +185,17 @@ class ProjectController extends Controller
         }
 
         return view('pages.admin.projects.show', compact(
-            'project', 'chartData',
-            'weekStart', 'weekEnd', 'weekDays', 'weeklyGridData',
-            'existingPayroll', 'minWeekStart', 'prevWeekStart', 'nextWeekStart', 'isAtMinWeek'
+            'project',
+            'chartData',
+            'weekStart',
+            'weekEnd',
+            'weekDays',
+            'weeklyGridData',
+            'existingPayroll',
+            'minWeekStart',
+            'prevWeekStart',
+            'nextWeekStart',
+            'isAtMinWeek'
         ));
     }
 
@@ -243,7 +251,7 @@ class ProjectController extends Controller
 
     private function buildChartData(Project $project): array
     {
-        $floors = ['lantai_1' => 'Lantai 1', 'lantai_2' => 'Lantai 2', 'umum' => 'Umum'];
+        $floors = ['lantai_1' => 'Lantai 1', 'lantai_2' => 'Lantai 2', 'umum' => 'Umum', 'lantai_3' => 'Lantai 3', 'halaman' => 'Halaman', 'finishing' => 'Finishing', 'garasi' => 'Garasi'];
         $labels = [];
         $budgetData = [];
         $terpakaiData = [];

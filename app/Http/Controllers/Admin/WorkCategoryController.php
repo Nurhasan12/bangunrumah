@@ -14,7 +14,7 @@ class WorkCategoryController extends Controller
         $validated = $request->validate([
             'kode'  => 'nullable|string|max:20',
             'name'  => 'required|string|max:255',
-            'floor' => 'required|in:lantai_1,lantai_2,umum',
+            'floor' => 'required',
         ]);
 
         $validated['project_id'] = $project->id;
@@ -30,7 +30,7 @@ class WorkCategoryController extends Controller
         $validated = $request->validate([
             'kode'  => 'nullable|string|max:20',
             'name'  => 'required|string|max:255',
-            'floor' => 'required|in:lantai_1,lantai_2,umum',
+            'floor' => 'required',
         ]);
         $workCategory->update($validated);
 

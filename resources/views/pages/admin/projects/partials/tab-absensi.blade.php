@@ -101,16 +101,18 @@
 
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
 
-                {{-- DESKTOP VIEW TABLE --}}
-                <div class="hidden md:block overflow-x-auto">
+                {{-- UNIFIED RESPONSIVE SPREADSHEET TABLE (DESKTOP & MOBILE) --}}
+                <div class="overflow-x-auto">
                     <table class="w-full text-xs border-collapse">
                         <thead>
                             <tr
-                                class="border-b border-slate-100 bg-slate-50/70 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
-                                <th class="text-left px-4 py-3 min-w-[160px]">Nama Pekerja</th>
+                                class="border-b border-slate-100 bg-slate-50/90 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                                <th
+                                    class="text-left px-3 sm:px-4 py-3 min-w-[140px] sm:min-w-[160px] sticky left-0 bg-slate-50 z-20 shadow-[2px_0_5px_rgba(0,0,0,0.05)]">
+                                    Nama Pekerja</th>
                                 @foreach ($weekDays as $dayObj)
                                     <th
-                                        class="text-center px-1.5 py-3 min-w-[90px] border-l border-slate-100 {{ $dayObj->isToday() ? 'bg-primary-50/70 text-primary-800 font-extrabold' : '' }}">
+                                        class="text-center px-1.5 py-3 min-w-[85px] sm:min-w-[90px] border-l border-slate-100 {{ $dayObj->isToday() ? 'bg-primary-50/70 text-primary-800 font-extrabold' : '' }}">
                                         <div>{{ $dayObj->translatedFormat('D') }}</div>
                                         <div class="text-[10px] font-normal text-slate-400">
                                             {{ $dayObj->format('d/m') }}</div>
@@ -126,11 +128,12 @@
                         <tbody class="divide-y divide-slate-100">
                             @foreach ($weeklyGridData as $wId => $grid)
                                 @php $w = $grid['worker']; @endphp
-                                <tr class="hover:bg-slate-50/50 transition-colors">
-                                    {{-- Worker Info --}}
-                                    <td class="px-4 py-3 font-semibold text-slate-800">
-                                        <div class="text-xs font-bold text-slate-900">{{ $w->name }}</div>
-                                        <div class="text-[10px] text-slate-400 font-normal">
+                                <tr class="hover:bg-slate-50/50 transition-colors group">
+                                    {{-- Worker Info (Sticky Pinned on Mobile Scroll) --}}
+                                    <td
+                                        class="px-3 sm:px-4 py-3 font-semibold text-slate-800 sticky left-0 bg-white group-hover:bg-slate-50/90 z-10 shadow-[2px_0_5px_rgba(0,0,0,0.05)]">
+                                        <div class="text-xs font-bold text-slate-900 truncate max-w-[130px] sm:max-w-none">{{ $w->name }}</div>
+                                        <div class="text-[10px] text-slate-400 font-normal truncate">
                                             {{ $w->jabatanLabel() }} • Rp {{ number_format($w->daily_rate) }}/hr
                                         </div>
                                     </td>
@@ -199,7 +202,9 @@
                         {{-- Clean Summary Footer --}}
                         <tfoot>
                             <tr class="bg-slate-50/80 border-t-2 border-slate-200/80 font-bold text-slate-800 text-xs">
-                                <td class="px-4 py-3">Total Tim ({{ $weeklyGridData->count() }} Pekerja)</td>
+                                <td
+                                    class="px-3 sm:px-4 py-3 sticky left-0 bg-slate-50 z-10 shadow-[2px_0_5px_rgba(0,0,0,0.05)]">
+                                    Total Tim ({{ $weeklyGridData->count() }} Pekerja)</td>
                                 <td colspan="7"
                                     class="border-l border-slate-200/80 px-3 py-3 text-center text-[11px] text-slate-400 font-normal">
                                     Absensi 7 Hari (Default Kosong jika belum diabsen)
@@ -219,103 +224,6 @@
                             </tr>
                         </tfoot>
                     </table>
-                </div>
-
-                {{-- MOBILE VIEW CARDS (Responsif untuk layar HP) --}}
-                <div class="block md:hidden divide-y divide-slate-100">
-                    @foreach ($weeklyGridData as $wId => $grid)
-                        @php $w = $grid['worker']; @endphp
-                        <div class="p-3.5 space-y-3">
-                            {{-- Worker Card Header --}}
-                            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                                <div>
-                                    <div class="text-xs font-bold text-slate-900">{{ $w->name }}</div>
-                                    <div class="text-[10px] text-slate-400">
-                                        {{ $w->jabatanLabel() }} • Rp {{ number_format($w->daily_rate) }}/hr
-                                    </div>
-                                </div>
-                                <div class="text-right">
-                                    <span class="text-[10px] text-slate-400 block">Estimasi Net:</span>
-                                    <span class="font-bold text-emerald-700 text-xs">
-                                        {{ $grid['net_pay'] > 0 ? 'Rp ' . number_format($grid['net_pay']) : '-' }}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {{-- 7 Days Grid Inputs --}}
-                            <div>
-                                <label
-                                    class="text-[10px] font-medium text-slate-400 uppercase tracking-wider block mb-1.5">Presensi
-                                    7 Hari:</label>
-                                <div class="grid grid-cols-2 gap-2">
-                                    @foreach ($weekDays as $dayObj)
-                                        @php
-                                            $dStr = $dayObj->toDateString();
-                                        @endphp
-                                        <div
-                                            class="flex items-center justify-between bg-slate-50/60 p-1.5 rounded-xl border border-slate-200/60">
-                                            <div
-                                                class="text-[10px] {{ $dayObj->isToday() ? 'font-bold text-primary-700' : 'text-slate-600' }}">
-                                                {{ $dayObj->translatedFormat('D') }} <span
-                                                    class="text-[9px] text-slate-400">({{ $dayObj->format('d/m') }})</span>
-                                            </div>
-                                            <select
-                                                name="weekly_attendances[{{ $w->id }}][{{ $dStr }}]"
-                                                x-model="atts['{{ $w->id }}']['{{ $dStr }}']"
-                                                class="rounded-lg border text-[10px] py-1 px-1 focus:outline-none focus:ring-2 focus:ring-primary-500/20 cursor-pointer text-center transition-colors"
-                                                :class="{
-                                                    'bg-slate-50 text-slate-400 border-slate-200 font-normal': !atts['{{ $w->id }}']['{{ $dStr }}'],
-                                                    'bg-emerald-50 text-emerald-700 border-emerald-300/80 font-semibold': atts['{{ $w->id }}']['{{ $dStr }}'] === 'hadir',
-                                                    'bg-amber-50 text-amber-700 border-amber-300/80 font-semibold': atts['{{ $w->id }}']['{{ $dStr }}'] === 'setengah_hari',
-                                                    'bg-rose-50 text-rose-700 border-rose-300/80 font-semibold': atts['{{ $w->id }}']['{{ $dStr }}'] === 'tidak_hadir'
-                                                }">
-                                                <option value="">-</option>
-                                                <option value="hadir">Hadir</option>
-                                                <option value="setengah_hari">½ Hr</option>
-                                                <option value="tidak_hadir">Absen</option>
-                                            </select>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-
-                            {{-- Mobile Summary & Kasbon Input --}}
-                            <div class="grid grid-cols-2 gap-2 bg-slate-50/70 p-2.5 rounded-xl text-xs">
-                                <div>
-                                    <span class="text-[10px] text-slate-400 block">Total Hari:</span>
-                                    <strong
-                                        class="text-slate-800">{{ $grid['total_days'] > 0 ? number_format($grid['total_days'], 1) . ' hr' : '-' }}</strong>
-                                </div>
-                                <div>
-                                    <span class="text-[10px] text-slate-400 block">Upah Gross:</span>
-                                    <strong
-                                        class="text-slate-800">{{ $grid['gross_pay'] > 0 ? 'Rp ' . number_format($grid['gross_pay']) : '-' }}</strong>
-                                </div>
-                                <div class="col-span-2 border-t border-slate-200/60 pt-2 mt-1">
-                                    @if ($grid['kasbon_total'] > 0)
-                                        <div class="flex items-center justify-between gap-2">
-                                            <div class="text-[10px] text-amber-700 font-medium">
-                                                Kasbon: Rp {{ number_format($grid['kasbon_total']) }}
-                                            </div>
-                                            <div class="flex items-center gap-1">
-                                                <span class="text-[10px] text-slate-400">Potong:</span>
-                                                <input type="number" name="kasbon_deduction[{{ $w->id }}]"
-                                                    x-model="deductions['{{ $w->id }}']"
-                                                    min="0" max="{{ $grid['kasbon_total'] }}"
-                                                    class="w-24 text-right rounded-lg border border-amber-300 bg-amber-50/60 px-2 py-0.5 text-xs font-bold text-red-600 focus:outline-none"
-                                                    placeholder="Potong">
-                                            </div>
-                                        </div>
-                                    @else
-                                        <div class="flex items-center justify-between text-[10px] text-slate-400">
-                                            <span>Potongan Kasbon:</span>
-                                            <span>-</span>
-                                        </div>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
                 </div>
 
                 {{-- Form Actions Bar --}}

@@ -13,7 +13,7 @@ return new class extends Migration
             $table->foreignId('project_id')->constrained()->onDelete('cascade');
             $table->string('kode', 20)->nullable();
             $table->string('name');
-            $table->enum('floor', ['lantai_1', 'lantai_2', 'umum'])->default('umum');
+            $table->string('floor', 255)->default('umum');
             $table->unsignedSmallInteger('sort_order')->default(0);
             $table->timestamps();
         });
