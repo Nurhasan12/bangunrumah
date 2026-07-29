@@ -45,14 +45,24 @@ class Worker extends Model
         return $this->hasMany(PayrollDetail::class);
     }
 
-    public function jabatanLabel(): string
+    public function histories()
     {
-        return match ($this->jabatan) {
+        return $this->hasMany(WorkerHistory::class)->latest('effective_date')->latest('id');
+    }
+
+    public static function jabatanLabelFor(?string $jabatan): string
+    {
+        return match ($jabatan) {
             'tukang'        => 'Tukang',
             'kepala_tukang' => 'Kepala Tukang',
-            'laden'         => 'Laden',
+            'laden'         => 'Laden / Kenek',
             'lainnya'       => 'Lainnya',
-            default         => ucfirst($this->jabatan),
+            default         => ucfirst($jabatan ?? '-'),
         };
+    }
+
+    public function jabatanLabel(): string
+    {
+        return self::jabatanLabelFor($this->jabatan);
     }
 }

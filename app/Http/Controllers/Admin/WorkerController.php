@@ -37,10 +37,55 @@ class WorkerController extends Controller
             'phone'      => 'nullable|string|max:20',
             'jabatan'    => 'required|in:tukang,kepala_tukang,laden,lainnya',
             'daily_rate' => 'required|integer|min:0',
-            'is_active'  => 'boolean',
+            'is_active'  => 'nullable|boolean',
         ]);
 
+        $oldJabatan = $worker->jabatan;
+        $oldDailyRate = (int) $worker->daily_rate;
+
         $worker->update($validated);
+
+        $newJabatan = $worker->jabatan;
+        $newDailyRate = (int) $worker->daily_rate;
+
+        if ($oldJabatan !== $newJabatan || $oldDailyRate !== $newDailyRate) {
+            $notesArr = [];
+            $changeType = 'perubahan_data';
+
+            if ($oldJabatan !== $newJabatan) {
+                $oldLab = Worker::jabatanLabelFor($oldJabatan);
+                $newLab = Worker::jabatanLabelFor($newJabatan);
+                $notesArr[] = "Jabatan: {$oldLab} ➔ {$newLab}";
+
+                if ($oldJabatan === 'laden' && in_array($newJabatan, ['tukang', 'kepala_tukang'])) {
+                    $changeType = 'promosi';
+                } elseif ($oldJabatan === 'tukang' && $newJabatan === 'kepala_tukang') {
+                    $changeType = 'promosi';
+                }
+            }
+
+            if ($oldDailyRate !== $newDailyRate) {
+                $oldFmt = 'Rp ' . number_format($oldDailyRate);
+                $newFmt = 'Rp ' . number_format($newDailyRate);
+                $notesArr[] = "Upah: {$oldFmt} ➔ {$newFmt}";
+
+                if ($newDailyRate > $oldDailyRate && $changeType !== 'promosi') {
+                    $changeType = 'kenaikan_gaji';
+                }
+            }
+
+            \App\Models\WorkerHistory::create([
+                'worker_id'      => $worker->id,
+                'change_type'    => $changeType,
+                'old_jabatan'    => $oldJabatan,
+                'new_jabatan'    => $newJabatan,
+                'old_daily_rate' => $oldDailyRate,
+                'new_daily_rate' => $newDailyRate,
+                'effective_date' => today()->toDateString(),
+                'notes'          => implode(' | ', $notesArr),
+                'changed_by'     => auth()->id(),
+            ]);
+        }
 
         return back()->with('success', 'Data pekerja berhasil diperbarui!');
     }

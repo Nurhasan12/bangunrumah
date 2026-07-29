@@ -79,7 +79,7 @@
                         <tbody class="divide-y divide-slate-100">
                             @foreach ($workers as $worker)
                                 <tr class="table-row-hover"
-                                    x-data="{ editModalOpen: false }"
+                                    x-data="{ editModalOpen: false, historyModalOpen: false }"
                                     x-show="(search === '' || '{{ strtolower($worker->name) }}'.includes(search.toLowerCase()) || '{{ strtolower($worker->phone) }}'.includes(search.toLowerCase())) && (filterJabatan === '' || filterJabatan === '{{ $worker->jabatan }}')">
                                     <td class="px-5 py-3.5">
                                         <div class="flex items-center gap-2.5">
@@ -105,6 +105,10 @@
                                     </td>
                                     <td class="px-5 py-3.5 text-right">
                                         <div class="flex items-center justify-end gap-1">
+                                            <button @click="historyModalOpen = true"
+                                                    class="text-slate-400 hover:text-blue-600 p-1.5 rounded-lg hover:bg-blue-50 transition-all" title="Riwayat Karir & Gaji">
+                                                <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                                            </button>
                                             <button @click="editModalOpen = true"
                                                     class="text-slate-400 hover:text-primary-600 p-1.5 rounded-lg hover:bg-primary-50 transition-all" title="Edit">
                                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -116,6 +120,85 @@
                                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                                 </button>
                                             </form>
+                                        </div>
+
+                                        {{-- Modal Riwayat Worker --}}
+                                        <div x-show="historyModalOpen"
+                                             @keydown.escape.window="historyModalOpen = false"
+                                             class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4 text-left" x-cloak>
+                                            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl border border-slate-200 overflow-hidden" @click.stop>
+                                                <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
+                                                    <div>
+                                                        <h3 class="text-sm font-bold flex items-center gap-2">
+                                                            <i data-lucide="award" class="w-4 h-4 text-amber-400"></i>
+                                                            Riwayat Karir & Gaji: {{ $worker->name }}
+                                                        </h3>
+                                                        <p class="text-[11px] text-slate-300 mt-0.5">Historis kenaikan jabatan & kenaikan upah harian.</p>
+                                                    </div>
+                                                    <button @click="historyModalOpen = false" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                                                        <i data-lucide="x" class="w-4 h-4"></i>
+                                                    </button>
+                                                </div>
+                                                <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+                                                    @php $histories = $worker->histories; @endphp
+                                                    @if($histories->isEmpty())
+                                                        <div class="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                                                            <i data-lucide="history" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+                                                            <p class="text-xs font-semibold text-slate-600">Belum ada riwayat perubahan karir/gaji</p>
+                                                        </div>
+                                                    @else
+                                                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                                                            <table class="w-full text-xs">
+                                                                <thead>
+                                                                    <tr class="bg-slate-100/80 text-slate-600 font-bold border-b border-slate-200 uppercase text-[10px]">
+                                                                        <th class="text-left px-3 py-2.5">Tanggal</th>
+                                                                        <th class="text-left px-3 py-2.5">Jenis Perubahan</th>
+                                                                        <th class="text-left px-3 py-2.5">Perubahan Jabatan</th>
+                                                                        <th class="text-left px-3 py-2.5">Perubahan Upah</th>
+                                                                        <th class="text-left px-3 py-2.5">Diubah Oleh</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody class="divide-y divide-slate-100">
+                                                                    @foreach($histories as $h)
+                                                                        <tr class="hover:bg-slate-50">
+                                                                            <td class="px-3 py-2.5 font-medium text-slate-700 whitespace-nowrap">{{ $h->effective_date->format('d M Y') }}</td>
+                                                                            <td class="px-3 py-2.5 whitespace-nowrap">
+                                                                                @if($h->change_type === 'promosi')
+                                                                                    <span class="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded text-[10px] font-bold">⭐ Promosi Jabatan</span>
+                                                                                @elseif($h->change_type === 'kenaikan_gaji')
+                                                                                    <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[10px] font-bold">📈 Kenaikan Upah</span>
+                                                                                @else
+                                                                                    <span class="inline-flex items-center gap-1 bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded text-[10px] font-bold">📝 Perubahan Data</span>
+                                                                                @endif
+                                                                            </td>
+                                                                            <td class="px-3 py-2.5 text-slate-700 whitespace-nowrap">
+                                                                                @if($h->old_jabatan && $h->new_jabatan && $h->old_jabatan !== $h->new_jabatan)
+                                                                                    <span class="text-slate-400">{{ \App\Models\Worker::jabatanLabelFor($h->old_jabatan) }}</span>
+                                                                                    <span class="font-bold text-slate-800">➔ {{ \App\Models\Worker::jabatanLabelFor($h->new_jabatan) }}</span>
+                                                                                @else
+                                                                                    <span class="text-slate-400">-</span>
+                                                                                @endif
+                                                                            </td>
+                                                                            <td class="px-3 py-2.5 text-slate-700 whitespace-nowrap">
+                                                                                @if($h->old_daily_rate !== null && $h->new_daily_rate !== null && $h->old_daily_rate !== $h->new_daily_rate)
+                                                                                    <span class="text-slate-400">Rp {{ number_format($h->old_daily_rate) }}</span>
+                                                                                    <span class="font-extrabold text-emerald-600">➔ Rp {{ number_format($h->new_daily_rate) }}</span>
+                                                                                @else
+                                                                                    <span class="text-slate-400">-</span>
+                                                                                @endif
+                                                                            </td>
+                                                                            <td class="px-3 py-2.5 text-slate-500 whitespace-nowrap">{{ $h->changedBy ? $h->changedBy->name : 'Admin' }}</td>
+                                                                        </tr>
+                                                                    @endforeach
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    @endif
+                                                </div>
+                                                <div class="px-6 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+                                                    <button type="button" @click="historyModalOpen = false" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs rounded-xl transition-all">Tutup</button>
+                                                </div>
+                                            </div>
                                         </div>
 
                                         {{-- Modal Edit Worker --}}
