@@ -104,6 +104,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('payroll/rekap-semua',             [\App\Http\Controllers\Admin\ProjectExportController::class, 'rekapSemuaPeriode'])->name('payroll.rekap-semua');
             Route::get('payroll/{payroll}/slip/{detail}', [\App\Http\Controllers\Admin\ProjectExportController::class, 'slipGaji'])->name('payroll.slip');
             Route::get('payroll/{payroll}/rekap-slip',    [\App\Http\Controllers\Admin\ProjectExportController::class, 'rekapSlip'])->name('payroll.rekap-slip');
+
+            // Laporan PDF Terpisah per-Tab Proyek
+            Route::get('report/overview',  [\App\Http\Controllers\Admin\ProjectReportController::class, 'pdfOverview'])->name('reports.overview');
+            Route::get('report/jasa',      [\App\Http\Controllers\Admin\ProjectReportController::class, 'pdfJasa'])->name('reports.jasa');
+            Route::get('report/bahan',     [\App\Http\Controllers\Admin\ProjectReportController::class, 'pdfBahan'])->name('reports.bahan');
+            Route::get('report/belanja',   [\App\Http\Controllers\Admin\ProjectReportController::class, 'pdfBelanja'])->name('reports.belanja');
+            Route::get('report/pencairan', [\App\Http\Controllers\Admin\ProjectReportController::class, 'pdfPencairan'])->name('reports.pencairan');
+            Route::get('report/absensi',   [\App\Http\Controllers\Admin\ProjectReportController::class, 'pdfAbsensi'])->name('reports.absensi');
         });
     });
 });

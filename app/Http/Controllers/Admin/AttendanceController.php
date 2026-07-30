@@ -47,6 +47,8 @@ class AttendanceController extends Controller
 
             foreach ($projectWorkers as $pw) {
                 $w = $pw->worker;
+                if (!$w) continue;
+
                 $recs = $weeklyAttendances->get($w->id, collect());
                 $hadir = $recs->where('status', 'hadir')->count();
                 $half  = $recs->where('status', 'setengah_hari')->count();
@@ -83,34 +85,44 @@ class AttendanceController extends Controller
     {
         $request->validate([
             'week_start'         => 'required|date',
-            'weekly_attendances' => 'required|array',
+            'weekly_attendances' => 'nullable|array',
         ]);
 
-        $weekStart    = Carbon::parse($request->week_start);
-        $minWeekStart = Carbon::parse($project->start_date)->startOfWeek(Carbon::SUNDAY);
+        $weekStart = Carbon::parse($request->week_start);
 
-        // Cegah simpan absensi sebelum proyek dimulai
-        if ($weekStart->lt($minWeekStart)) {
-            return redirect()->route('admin.projects.show', [
-                $project,
-                'tab'        => 'absensi',
-                'week_start' => $minWeekStart->toDateString(),
-            ])->with('error', 'Tidak dapat mengisi absensi sebelum tanggal mulai proyek (' . $project->start_date->format('d M Y') . ').');
+        // Hanya batasi tanggal jika start_date diset
+        if ($project->start_date) {
+            $startDate    = Carbon::parse($project->start_date)->startOfDay();
+            $minWeekStart = $startDate->copy()->startOfWeek(Carbon::SUNDAY);
+
+            if ($weekStart->lt($minWeekStart)) {
+                return redirect()->route('admin.projects.show', [
+                    $project,
+                    'tab'        => 'absensi',
+                    'week_start' => $minWeekStart->toDateString(),
+                ])->with('error', 'Tidak dapat mengisi absensi sebelum tanggal mulai proyek (' . $startDate->format('d M Y') . ').');
+            }
         }
 
-        foreach ($request->weekly_attendances as $workerId => $dates) {
-            foreach ($dates as $dateStr => $status) {
-                // Pastikan format tanggal selalu Y-m-d
-                $cleanDate = \Carbon\Carbon::parse($dateStr)->format('Y-m-d');
-                $dateObj   = \Carbon\Carbon::parse($cleanDate);
+        $weeklyAttendances = $request->input('weekly_attendances', []);
 
-                // Skip tanggal sebelum proyek dimulai
-                if ($dateObj->lt(\Carbon\Carbon::parse($project->start_date)->startOfDay())) {
-                    continue;
+        foreach ($weeklyAttendances as $workerId => $dates) {
+            if (!is_array($dates)) continue;
+
+            foreach ($dates as $dateStr => $status) {
+                $cleanDate = Carbon::parse($dateStr)->format('Y-m-d');
+                $dateObj   = Carbon::parse($cleanDate);
+
+                // Skip tanggal sebelum start_date hanya jika start_date ada
+                if ($project->start_date) {
+                    $startDate = Carbon::parse($project->start_date)->startOfDay();
+                    if ($dateObj->lt($startDate)) {
+                        continue;
+                    }
                 }
 
                 if (empty($status)) {
-                    // Delete attendance if left blank
+                    // Hapus rekord absensi jika status dikosongkan ("-")
                     Attendance::where('worker_id', $workerId)
                         ->where('project_id', $project->id)
                         ->where('date', $cleanDate)
@@ -121,7 +133,7 @@ class AttendanceController extends Controller
                 $dbStatus = match ($status) {
                     'hadir'         => 'hadir',
                     'setengah_hari' => 'setengah_hari',
-                    'tidak_hadir'   => 'alpha',
+                    'tidak_hadir', 'alpha' => 'alpha',
                     default         => 'alpha',
                 };
 

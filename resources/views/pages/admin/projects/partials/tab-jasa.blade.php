@@ -366,3 +366,4 @@
         </div>
     @endforelse
 </div>
+</div>

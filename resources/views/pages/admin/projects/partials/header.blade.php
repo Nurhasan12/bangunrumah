@@ -31,7 +31,7 @@
                     </span>
                     <span class="flex items-center gap-1">
                         <i data-lucide="calendar" class="w-3 h-3"></i>
-                        {{ $project->start_date->format('d M Y') }}
+                        {{ $project->start_date ? $project->start_date->format('d M Y') : '—' }}
                         @if ($project->target_end_date)
                             → {{ $project->target_end_date->format('d M Y') }}
                         @endif

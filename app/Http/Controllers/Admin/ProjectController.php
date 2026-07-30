@@ -92,8 +92,11 @@ class ProjectController extends Controller
         $chartData = $this->buildChartData($project);
 
         // Calculate 7-Day Weekly Grid (Sunday -> Saturday)
-        // Minimum week: the Sunday that contains (or is before) project->start_date
-        $minWeekStart = Carbon::parse($project->start_date)->startOfWeek(Carbon::SUNDAY);
+        if ($project->start_date) {
+            $minWeekStart = Carbon::parse($project->start_date)->startOfWeek(Carbon::SUNDAY);
+        } else {
+            $minWeekStart = Carbon::parse('2020-01-01')->startOfWeek(Carbon::SUNDAY);
+        }
 
         $inputWeekStart = $request->input('week_start');
         if ($inputWeekStart) {
@@ -102,8 +105,8 @@ class ProjectController extends Controller
             $weekStart = today()->startOfWeek(Carbon::SUNDAY);
         }
 
-        // Clamp: cannot go before the project start week
-        if ($weekStart->lt($minWeekStart)) {
+        // Clamp: cannot go before the project start week (hanya jika start_date ada)
+        if ($project->start_date && $weekStart->lt($minWeekStart)) {
             $weekStart = $minWeekStart->copy();
         }
 
@@ -112,7 +115,7 @@ class ProjectController extends Controller
         // Prev / Next week navigation boundaries
         $prevWeekStart = $weekStart->copy()->subDays(7);
         $nextWeekStart = $weekStart->copy()->addDays(7);
-        $isAtMinWeek   = $weekStart->toDateString() === $minWeekStart->toDateString();
+        $isAtMinWeek   = $project->start_date ? ($weekStart->toDateString() === $minWeekStart->toDateString()) : false;
 
         $weekDays = [];
         for ($i = 0; $i < 7; $i++) {

@@ -24,7 +24,7 @@
                 <span
                     class="inline-flex items-center gap-1 bg-amber-50 text-amber-700 border border-amber-200/60 px-2 py-0.5 rounded-full text-[10px] font-medium">
                     <i data-lucide="calendar-check" class="w-3 h-3"></i>
-                    Mulai proyek: {{ $project->start_date->format('d M Y') }}
+                    Mulai proyek: {{ $project->start_date ? $project->start_date->format('d M Y') : '—' }}
                 </span>
             </p>
         </div>
@@ -34,7 +34,7 @@
             @if ($isAtMinWeek)
                 <span
                     class="inline-flex items-center gap-1 text-xs font-medium text-slate-300 bg-slate-50 border border-slate-200 px-2.5 sm:px-3 py-1.5 rounded-xl cursor-not-allowed select-none"
-                    title="Absensi dimulai sejak tanggal proyek: {{ $project->start_date->format('d M Y') }}">
+                    title="Absensi dimulai sejak tanggal proyek: {{ $project->start_date ? $project->start_date->format('d M Y') : '—' }}">
                     ← <span class="hidden sm:inline">Minggu</span> Lalu
                 </span>
             @else
@@ -181,6 +181,7 @@
                                                 <div class="text-[10px] text-amber-600 font-medium">Kasbon: Rp
                                                     {{ number_format($grid['kasbon_total']) }}</div>
                                                 <input type="number" name="kasbon_deduction[{{ $w->id }}]"
+                                                    form="generate-payroll-form"
                                                     x-model="deductions['{{ $w->id }}']"
                                                     min="0" max="{{ $grid['kasbon_total'] }}"
                                                     class="w-24 text-right rounded-xl border border-amber-300/80 bg-amber-50/50 px-2 py-1 text-xs font-bold text-red-600 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
@@ -285,7 +286,7 @@
                         adalah <strong>Draft</strong>.
                     </p>
                 </div>
-                <form action="{{ route('admin.projects.payroll.generate', $project) }}" method="POST"
+                <form id="generate-payroll-form" action="{{ route('admin.projects.payroll.generate', $project) }}" method="POST"
                     class="shrink-0 w-full sm:w-auto">
                     @csrf
                     <input type="hidden" name="period_start" value="{{ $weekStart->toDateString() }}">

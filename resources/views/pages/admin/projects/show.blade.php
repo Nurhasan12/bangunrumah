@@ -35,19 +35,31 @@
     {{-- Header & Progress Bar --}}
     @include('pages.admin.projects.partials.header')
 
-    {{-- Main Tabs Wrapper --}}
-    <div x-data="{ tab: '{{ request('tab', 'overview') }}' }">
+    {{-- Main Tabs Wrapper dengan Helper setTab() yang Aman --}}
+    <div x-data="{
+        tab: '{{ request('tab', 'overview') }}',
+        setTab(key) {
+            this.tab = key;
+            try {
+                let u = new URL(window.location.href);
+                u.searchParams.set('tab', key);
+                window.history.replaceState({}, '', u);
+            } catch(e) {}
+            if (window.lucide) {
+                setTimeout(() => lucide.createIcons(), 50);
+            }
+        }
+    }">
 
         {{-- Tab Navigation Bar --}}
-        <div
-            class="flex overflow-x-auto gap-1 bg-white border border-slate-200 rounded-2xl p-1 shadow-sm mb-5 no-scrollbar">
+        <div class="flex overflow-x-auto gap-1.5 bg-white border border-slate-200/90 rounded-2xl p-1.5 shadow-xs mb-5 no-scrollbar">
             @foreach ($tabs as $key => $t)
-                <button @click="tab='{{ $key }}'; const u = new URL(window.location); u.searchParams.set('tab', '{{ $key }}'); window.history.replaceState({}, '', u); if(window.lucide) lucide.createIcons()"
-                    :class="tab === '{{ $key }}' ? 'bg-primary-600 text-white shadow-sm' :
-                        'text-slate-500 hover:text-slate-800 hover:bg-slate-50'"
-                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all">
+                <button type="button" @click="setTab('{{ $key }}')"
+                    :class="tab === '{{ $key }}' ? 'bg-emerald-600 text-white shadow-sm' :
+                        'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'"
+                    class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all">
                     <i data-lucide="{{ $t['icon'] }}" class="w-3.5 h-3.5 shrink-0"></i>
-                    <span class="hidden sm:inline">{{ $t['label'] }}</span>
+                    <span>{{ $t['label'] }}</span>
                 </button>
             @endforeach
         </div>

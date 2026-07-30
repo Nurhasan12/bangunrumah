@@ -79,7 +79,7 @@ class PayrollController extends Controller
             $customDeductions = $request->input('kasbon_deduction', []);
             $kasbonTotal     = $pendingKasbons->sum(fn($kb) => $kb->sisaKasbon());
 
-            if (isset($customDeductions[$worker->id])) {
+            if (array_key_exists($worker->id, $customDeductions) && $customDeductions[$worker->id] !== null && $customDeductions[$worker->id] !== '') {
                 $kasbonDeduction = min((int) $customDeductions[$worker->id], $kasbonTotal);
             } else {
                 $kasbonDeduction = min($grossAmount, $kasbonTotal);
@@ -313,8 +313,8 @@ class PayrollController extends Controller
     {
         $this->rollbackPayrollDetailAllocations($detail);
 
-        $netPay = $detail->net_amount;
-        if ($netPay <= 0) return;
+        $amountToAllocate = $detail->gross_amount;
+        if ($amountToAllocate <= 0) return;
 
         if ($mode === 'manual' && !empty($manualAllocations)) {
             foreach ($manualAllocations as $workItemId => $amount) {
@@ -335,7 +335,7 @@ class PayrollController extends Controller
                 }
             }
         } else {
-            $remainingToAllocate = $netPay;
+            $remainingToAllocate = $amountToAllocate;
 
             $workItems = WorkItem::whereHas('category', fn($q) => $q->where('project_id', $project->id))
                 ->get()
