@@ -18,12 +18,27 @@ class WorkerController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'       => 'required|string|max:255',
-            'phone'      => 'nullable|string|max:20',
-            'jabatan'    => 'required',
-            'daily_rate' => 'required|integer|min:0',
-            'is_active'  => 'boolean',
+            'name'         => 'required|string|max:255',
+            'phone'        => 'nullable|string|max:20',
+            'jabatan'      => 'required',
+            'salary_type'  => 'required|in:harian,mingguan,bulanan',
+            'daily_rate'   => 'nullable|integer|min:0',
+            'fixed_salary' => 'nullable|integer|min:0',
+            'is_active'    => 'boolean',
         ]);
+
+        // Harian: daily_rate wajib diisi
+        if (($validated['salary_type'] ?? 'harian') === 'harian' && empty($validated['daily_rate'])) {
+            return back()->withErrors(['daily_rate' => 'Upah/Hari wajib diisi untuk tipe gaji Harian.'])->withInput();
+        }
+
+        // Jika harian, hapus fixed_salary (tidak relevan)
+        if (($validated['salary_type'] ?? 'harian') === 'harian') {
+            $validated['fixed_salary'] = null;
+        }
+
+        // Default daily_rate ke 0 jika kosong (mingguan/bulanan)
+        $validated['daily_rate'] = $validated['daily_rate'] ?? 0;
 
         Worker::create($validated);
 
@@ -33,23 +48,38 @@ class WorkerController extends Controller
     public function update(Request $request, Worker $worker)
     {
         $validated = $request->validate([
-            'name'       => 'required|string|max:255',
-            'phone'      => 'nullable|string|max:20',
-            'jabatan'    => 'required',
-            'daily_rate' => 'required|integer|min:0',
-            'is_active'  => 'nullable|boolean',
+            'name'         => 'required|string|max:255',
+            'phone'        => 'nullable|string|max:20',
+            'jabatan'      => 'required',
+            'salary_type'  => 'required|in:harian,mingguan,bulanan',
+            'daily_rate'   => 'nullable|integer|min:0',
+            'fixed_salary' => 'nullable|integer|min:0',
+            'is_active'    => 'nullable|boolean',
         ]);
 
-        $oldJabatan = $worker->jabatan;
+        // Harian: daily_rate wajib diisi
+        if (($validated['salary_type'] ?? 'harian') === 'harian' && empty($validated['daily_rate'])) {
+            return back()->withErrors(['daily_rate' => 'Upah/Hari wajib diisi untuk tipe gaji Harian.'])->withInput();
+        }
+
+        // Jika harian, hapus fixed_salary
+        if (($validated['salary_type'] ?? 'harian') === 'harian') {
+            $validated['fixed_salary'] = null;
+        }
+
+        // Default daily_rate ke 0 jika kosong (mingguan/bulanan)
+        $validated['daily_rate'] = $validated['daily_rate'] ?? 0;
+
+        $oldJabatan   = $worker->jabatan;
         $oldDailyRate = (int) $worker->daily_rate;
 
         $worker->update($validated);
 
-        $newJabatan = $worker->jabatan;
+        $newJabatan   = $worker->jabatan;
         $newDailyRate = (int) $worker->daily_rate;
 
         if ($oldJabatan !== $newJabatan || $oldDailyRate !== $newDailyRate) {
-            $notesArr = [];
+            $notesArr   = [];
             $changeType = 'perubahan_data';
 
             if ($oldJabatan !== $newJabatan) {

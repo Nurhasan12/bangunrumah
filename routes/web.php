@@ -112,6 +112,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('report/belanja',   [\App\Http\Controllers\Admin\ProjectReportController::class, 'pdfBelanja'])->name('reports.belanja');
             Route::get('report/pencairan', [\App\Http\Controllers\Admin\ProjectReportController::class, 'pdfPencairan'])->name('reports.pencairan');
             Route::get('report/absensi',   [\App\Http\Controllers\Admin\ProjectReportController::class, 'pdfAbsensi'])->name('reports.absensi');
+            Route::get('report/evaluasi',  [\App\Http\Controllers\Admin\ProjectReportController::class, 'pdfEvaluasi'])->name('reports.evaluasi');
         });
     });
 });

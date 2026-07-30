@@ -50,7 +50,7 @@
                 </div>
             </div>
 
-            <div x-show="workerModalTab==='new'" class="space-y-4">
+            <div x-show="workerModalTab==='new'" class="space-y-4" x-data="{ salaryTypeNew: 'harian' }">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Lengkap Pekerja Baru
                         *</label>
@@ -77,6 +77,44 @@
                             class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500">
                     </div>
                 </div>
+
+                {{-- Tipe Gaji --}}
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tipe Penggajian *</label>
+                    <div class="flex gap-2">
+                        <label class="flex-1 flex items-center gap-1.5 border border-slate-200 rounded-xl px-2 py-2 cursor-pointer"
+                            :class="salaryTypeNew === 'harian' ? 'border-primary-500 bg-primary-50' : ''">
+                            <input type="radio" name="salary_type" value="harian" x-model="salaryTypeNew" class="hidden">
+                            <div class="w-3 h-3 rounded-full border-2 border-slate-300 shrink-0"
+                                :class="salaryTypeNew === 'harian' ? 'border-primary-500 bg-primary-500' : ''"></div>
+                            <span class="text-[11px] font-semibold text-slate-700">Harian</span>
+                        </label>
+                        <label class="flex-1 flex items-center gap-1.5 border border-slate-200 rounded-xl px-2 py-2 cursor-pointer"
+                            :class="salaryTypeNew === 'mingguan' ? 'border-indigo-500 bg-indigo-50' : ''">
+                            <input type="radio" name="salary_type" value="mingguan" x-model="salaryTypeNew" class="hidden">
+                            <div class="w-3 h-3 rounded-full border-2 border-slate-300 shrink-0"
+                                :class="salaryTypeNew === 'mingguan' ? 'border-indigo-500 bg-indigo-500' : ''"></div>
+                            <span class="text-[11px] font-semibold text-slate-700">Mingguan</span>
+                        </label>
+                        <label class="flex-1 flex items-center gap-1.5 border border-slate-200 rounded-xl px-2 py-2 cursor-pointer"
+                            :class="salaryTypeNew === 'bulanan' ? 'border-indigo-500 bg-indigo-50' : ''">
+                            <input type="radio" name="salary_type" value="bulanan" x-model="salaryTypeNew" class="hidden">
+                            <div class="w-3 h-3 rounded-full border-2 border-slate-300 shrink-0"
+                                :class="salaryTypeNew === 'bulanan' ? 'border-indigo-500 bg-indigo-500' : ''"></div>
+                            <span class="text-[11px] font-semibold text-slate-700">Bulanan</span>
+                        </label>
+                    </div>
+                </div>
+                <div x-show="salaryTypeNew !== 'harian'" x-collapse>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">
+                        <span x-text="salaryTypeNew === 'mingguan' ? 'Tarif Tetap/Minggu (Rp) *' : 'Tarif Tetap/Bulan (Rp) *'"></span>
+                    </label>
+                    <input type="number" name="fixed_salary" min="0" step="1000"
+                        :required="salaryTypeNew !== 'harian'"
+                        class="w-full rounded-xl border border-indigo-200 bg-indigo-50/40 px-3 py-2 text-xs text-indigo-800 font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        :placeholder="salaryTypeNew === 'mingguan' ? '700000' : '2500000'">
+                </div>
+
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nomor HP</label>
                     <input type="text" name="phone"

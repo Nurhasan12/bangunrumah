@@ -268,7 +268,8 @@
                                                     </button>
                                                 </div>
                                                 <form action="{{ route('admin.workers.update', $worker) }}"
-                                                    method="POST" class="p-6 space-y-4">
+                                                    method="POST" class="p-6 space-y-4"
+                                                    x-data="{ salaryType: '{{ $worker->salary_type ?? 'harian' }}' }">
                                                     @csrf @method('PUT')
                                                     <div>
                                                         <label
@@ -307,15 +308,60 @@
                                                         </div>
                                                         <div>
                                                             <label
-                                                                class="block text-xs font-semibold text-slate-600 mb-1.5">Upah/Hari
-                                                                (Rp)
-                                                                *</label>
+                                                                class="block text-xs font-semibold text-slate-600 mb-1.5">
+                                                                Upah/Hari (Rp)
+                                                                <span x-show="salaryType === 'harian'" class="text-red-500">*</span>
+                                                                <span x-show="salaryType !== 'harian'" class="text-[10px] text-slate-400 font-normal">(opsional, referensi lembur)</span>
+                                                            </label>
                                                             <input type="number" name="daily_rate"
-                                                                value="{{ $worker->daily_rate }}" required
+                                                                value="{{ $worker->daily_rate }}"
+                                                                :required="salaryType === 'harian'"
                                                                 min="0"
                                                                 class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500">
                                                         </div>
                                                     </div>
+
+                                                    {{-- Tipe Gaji --}}
+                                                    <div>
+                                                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tipe Penggajian *</label>
+                                                        <div class="flex gap-2">
+                                                            <label class="flex-1 flex items-center gap-1.5 border border-slate-200 rounded-xl px-2 py-2 cursor-pointer hover:border-primary-400 transition-all"
+                                                                :class="salaryType === 'harian' ? 'border-primary-500 bg-primary-50' : ''">
+                                                                <input type="radio" name="salary_type" value="harian" x-model="salaryType" class="hidden">
+                                                                <div class="w-3 h-3 rounded-full border-2 border-slate-300 shrink-0"
+                                                                    :class="salaryType === 'harian' ? 'border-primary-500 bg-primary-500' : ''"></div>
+                                                                <span class="text-[11px] font-semibold text-slate-700">Harian</span>
+                                                            </label>
+                                                            <label class="flex-1 flex items-center gap-1.5 border border-slate-200 rounded-xl px-2 py-2 cursor-pointer hover:border-indigo-400 transition-all"
+                                                                :class="salaryType === 'mingguan' ? 'border-indigo-500 bg-indigo-50' : ''">
+                                                                <input type="radio" name="salary_type" value="mingguan" x-model="salaryType" class="hidden">
+                                                                <div class="w-3 h-3 rounded-full border-2 border-slate-300 shrink-0"
+                                                                    :class="salaryType === 'mingguan' ? 'border-indigo-500 bg-indigo-500' : ''"></div>
+                                                                <span class="text-[11px] font-semibold text-slate-700">Mingguan</span>
+                                                            </label>
+                                                            <label class="flex-1 flex items-center gap-1.5 border border-slate-200 rounded-xl px-2 py-2 cursor-pointer hover:border-indigo-400 transition-all"
+                                                                :class="salaryType === 'bulanan' ? 'border-indigo-500 bg-indigo-50' : ''">
+                                                                <input type="radio" name="salary_type" value="bulanan" x-model="salaryType" class="hidden">
+                                                                <div class="w-3 h-3 rounded-full border-2 border-slate-300 shrink-0"
+                                                                    :class="salaryType === 'bulanan' ? 'border-indigo-500 bg-indigo-500' : ''"></div>
+                                                                <span class="text-[11px] font-semibold text-slate-700">Bulanan</span>
+                                                            </label>
+                                                        </div>
+                                                    </div>
+
+                                                    {{-- Tarif Tetap --}}
+                                                    <div x-show="salaryType !== 'harian'" x-collapse>
+                                                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">
+                                                            <span x-text="salaryType === 'mingguan' ? 'Tarif Tetap/Minggu (Rp) *' : 'Tarif Tetap/Bulan (Rp) *'"></span>
+                                                        </label>
+                                                        <input type="number" name="fixed_salary"
+                                                            value="{{ $worker->fixed_salary }}"
+                                                            min="0" step="1000"
+                                                            :required="salaryType !== 'harian'"
+                                                            class="w-full rounded-xl border border-indigo-200 bg-indigo-50/40 px-3.5 py-2.5 text-xs text-indigo-800 font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                        >
+                                                    </div>
+
                                                     <div>
                                                         <label
                                                             class="block text-xs font-semibold text-slate-600 mb-1.5">Nomor
@@ -369,7 +415,8 @@
                     </button>
                 </div>
 
-                <form action="{{ route('admin.workers.store') }}" method="POST" class="p-6 space-y-4">
+                <form action="{{ route('admin.workers.store') }}" method="POST" class="p-6 space-y-4"
+                    x-data="{ salaryType: 'harian' }">
                     @csrf
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Lengkap *</label>
@@ -391,12 +438,75 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Upah/Hari (Rp) *</label>
-                            <input type="number" name="daily_rate" required min="0"
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">
+                                Upah/Hari (Rp)
+                                <span x-show="salaryType === 'harian'" class="text-red-500">*</span>
+                                <span x-show="salaryType !== 'harian'" class="text-slate-400 font-normal">(opsional, untuk referensi lemburan)</span>
+                            </label>
+                            <input type="number" name="daily_rate"
+                                :required="salaryType === 'harian'"
+                                min="0"
                                 class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500"
-                                placeholder="150000">
+                                :placeholder="salaryType === 'harian' ? '150000' : 'Opsional (untuk hitung lembur)'">
                         </div>
                     </div>
+
+                    {{-- Tipe Gaji --}}
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tipe Penggajian *</label>
+                        <div class="flex gap-2">
+                            <label class="flex-1 flex items-center gap-2 border border-slate-200 rounded-xl px-3 py-2.5 cursor-pointer hover:border-primary-400 transition-all"
+                                :class="salaryType === 'harian' ? 'border-primary-500 bg-primary-50' : ''">
+                                <input type="radio" name="salary_type" value="harian" x-model="salaryType" class="hidden">
+                                <div class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 flex items-center justify-center shrink-0"
+                                    :class="salaryType === 'harian' ? 'border-primary-500 bg-primary-500' : ''">
+                                    <div class="w-1.5 h-1.5 rounded-full bg-white" x-show="salaryType === 'harian'"></div>
+                                </div>
+                                <div>
+                                    <div class="text-xs font-semibold text-slate-700">Harian</div>
+                                    <div class="text-[10px] text-slate-400">Dihitung dari absensi</div>
+                                </div>
+                            </label>
+                            <label class="flex-1 flex items-center gap-2 border border-slate-200 rounded-xl px-3 py-2.5 cursor-pointer hover:border-indigo-400 transition-all"
+                                :class="salaryType === 'mingguan' ? 'border-indigo-500 bg-indigo-50' : ''">
+                                <input type="radio" name="salary_type" value="mingguan" x-model="salaryType" class="hidden">
+                                <div class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 flex items-center justify-center shrink-0"
+                                    :class="salaryType === 'mingguan' ? 'border-indigo-500 bg-indigo-500' : ''">
+                                    <div class="w-1.5 h-1.5 rounded-full bg-white" x-show="salaryType === 'mingguan'"></div>
+                                </div>
+                                <div>
+                                    <div class="text-xs font-semibold text-slate-700">Mingguan</div>
+                                    <div class="text-[10px] text-slate-400">Tarif tetap/minggu</div>
+                                </div>
+                            </label>
+                            <label class="flex-1 flex items-center gap-2 border border-slate-200 rounded-xl px-3 py-2.5 cursor-pointer hover:border-indigo-400 transition-all"
+                                :class="salaryType === 'bulanan' ? 'border-indigo-500 bg-indigo-50' : ''">
+                                <input type="radio" name="salary_type" value="bulanan" x-model="salaryType" class="hidden">
+                                <div class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 flex items-center justify-center shrink-0"
+                                    :class="salaryType === 'bulanan' ? 'border-indigo-500 bg-indigo-500' : ''">
+                                    <div class="w-1.5 h-1.5 rounded-full bg-white" x-show="salaryType === 'bulanan'"></div>
+                                </div>
+                                <div>
+                                    <div class="text-xs font-semibold text-slate-700">Bulanan</div>
+                                    <div class="text-[10px] text-slate-400">Tarif tetap/bulan</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    {{-- Tarif Tetap (hanya untuk mingguan/bulanan) --}}
+                    <div x-show="salaryType !== 'harian'" x-collapse>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">
+                            <span x-text="salaryType === 'mingguan' ? 'Tarif Tetap/Minggu (Rp) *' : 'Tarif Tetap/Bulan (Rp) *'"></span>
+                        </label>
+                        <input type="number" name="fixed_salary" min="0" step="1000"
+                            :required="salaryType !== 'harian'"
+                            class="w-full rounded-xl border border-indigo-200 bg-indigo-50/40 px-3.5 py-2.5 text-xs text-indigo-800 font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            :placeholder="salaryType === 'mingguan' ? '700000 (per minggu)' : '2500000 (per bulan)'"
+                        >
+                        <p class="text-[10px] text-slate-400 mt-1">Gaji ini dibayarkan terlepas dari kehadiran pekerja</p>
+                    </div>
+
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nomor HP</label>
                         <input type="text" name="phone"

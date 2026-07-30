@@ -105,6 +105,9 @@ class AttendanceController extends Controller
         }
 
         $weeklyAttendances = $request->input('weekly_attendances', []);
+        // overtime_hours[worker_id][date] dan overtime_rate[worker_id][date]
+        $weeklyOvertimeHours = $request->input('overtime_hours', []);
+        $weeklyOvertimeRates = $request->input('overtime_rate', []);
 
         foreach ($weeklyAttendances as $workerId => $dates) {
             if (!is_array($dates)) continue;
@@ -137,6 +140,14 @@ class AttendanceController extends Controller
                     default         => 'alpha',
                 };
 
+                // Ambil overtime_hours dan overtime_rate untuk worker + date ini
+                $otHours = isset($weeklyOvertimeHours[$workerId][$dateStr])
+                    ? (float) $weeklyOvertimeHours[$workerId][$dateStr]
+                    : 0;
+                $otRate = isset($weeklyOvertimeRates[$workerId][$dateStr])
+                    ? (int) $weeklyOvertimeRates[$workerId][$dateStr]
+                    : null;
+
                 Attendance::updateOrCreate(
                     [
                         'worker_id'  => $workerId,
@@ -144,8 +155,10 @@ class AttendanceController extends Controller
                         'date'       => $cleanDate,
                     ],
                     [
-                        'status'      => $dbStatus,
-                        'recorded_by' => auth()->id(),
+                        'status'                 => $dbStatus,
+                        'overtime_hours'         => $otHours,
+                        'overtime_rate_per_hour' => ($otHours > 0 && $otRate > 0) ? $otRate : null,
+                        'recorded_by'            => auth()->id(),
                     ]
                 );
             }
@@ -164,13 +177,19 @@ class AttendanceController extends Controller
         $date = $request->input('date');
 
         foreach ($request->input('attendances', []) as $workerId => $data) {
+            $otHours = (float) ($data['overtime_hours'] ?? 0);
+            $otRate  = ($otHours > 0 && isset($data['overtime_rate_per_hour']) && $data['overtime_rate_per_hour'] > 0)
+                ? (int) $data['overtime_rate_per_hour']
+                : null;
+
             Attendance::updateOrCreate(
                 ['worker_id' => $workerId, 'project_id' => $project->id, 'date' => $date],
                 [
-                    'status'         => $data['status'] ?? 'alpha',
-                    'overtime_hours' => $data['overtime_hours'] ?? 0,
-                    'notes'          => $data['notes'] ?? null,
-                    'recorded_by'    => auth()->id(),
+                    'status'                 => $data['status'] ?? 'alpha',
+                    'overtime_hours'         => $otHours,
+                    'overtime_rate_per_hour' => $otRate,
+                    'notes'                  => $data['notes'] ?? null,
+                    'recorded_by'            => auth()->id(),
                 ]
             );
         }

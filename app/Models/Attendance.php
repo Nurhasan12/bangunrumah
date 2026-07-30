@@ -7,12 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 class Attendance extends Model
 {
     protected $fillable = [
-        'worker_id', 'project_id', 'date', 'status', 'overtime_hours', 'notes', 'recorded_by',
+        'worker_id', 'project_id', 'date', 'status', 'overtime_hours', 'overtime_rate_per_hour', 'notes', 'recorded_by',
     ];
 
     protected $casts = [
-        'date'           => 'date:Y-m-d',
-        'overtime_hours' => 'decimal:1',
+        'date'                   => 'date:Y-m-d',
+        'overtime_hours'         => 'decimal:1',
+        'overtime_rate_per_hour' => 'integer',
     ];
 
     public function worker()

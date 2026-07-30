@@ -63,12 +63,23 @@ class PayrollController extends Controller
                 ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
                 ->get();
 
+            // Hitung total hari hadir (untuk semua tipe gaji — tetap dicatat)
             $totalHari = $attendances->where('status', 'hadir')->count()
                 + ($attendances->where('status', 'setengah_hari')->count() * 0.5);
 
-            $overtimeHours  = $attendances->sum('overtime_hours');
-            $overtimeAmount = (int) ($overtimeHours * ($worker->daily_rate / 8));
-            $grossAmount    = (int) ($totalHari * $worker->daily_rate) + $overtimeAmount;
+            // Hitung lemburan: gunakan overtime_rate_per_hour jika ada, fallback daily_rate/8
+            $overtimeAmount = 0;
+            foreach ($attendances as $att) {
+                if ($att->overtime_hours > 0) {
+                    $ratePerHour = $att->overtime_rate_per_hour > 0
+                        ? $att->overtime_rate_per_hour
+                        : (int) round($worker->daily_rate / 8);
+                    $overtimeAmount += (int) ($att->overtime_hours * $ratePerHour);
+                }
+            }
+
+            // Gross gaji berdasarkan tipe: harian dari absen, mingguan/bulanan tarif tetap
+            $grossAmount = $worker->effectiveGross((float) $totalHari, $overtimeAmount);
 
             $pendingKasbons = Kasbon::where('worker_id', $worker->id)
                 ->where('project_id', $project->id)
@@ -76,8 +87,8 @@ class PayrollController extends Controller
                 ->with('payments')
                 ->get();
 
-            $customDeductions = $request->input('kasbon_deduction', []);
-            $kasbonTotal     = $pendingKasbons->sum(fn($kb) => $kb->sisaKasbon());
+            $customDeductions  = $request->input('kasbon_deduction', []);
+            $kasbonTotal       = $pendingKasbons->sum(fn($kb) => $kb->sisaKasbon());
 
             if (array_key_exists($worker->id, $customDeductions) && $customDeductions[$worker->id] !== null && $customDeductions[$worker->id] !== '') {
                 $kasbonDeduction = min((int) $customDeductions[$worker->id], $kasbonTotal);
@@ -85,17 +96,26 @@ class PayrollController extends Controller
                 $kasbonDeduction = min($grossAmount, $kasbonTotal);
             }
 
-            $netAmount = max(0, $grossAmount - $kasbonDeduction);
+            // Potongan gaji tambahan (opsional)
+            $otherDeductions = $request->input('other_deduction', []);
+            $otherReasons    = $request->input('other_deduction_reason', []);
+            $otherDeduction  = isset($otherDeductions[$worker->id]) ? (int) $otherDeductions[$worker->id] : 0;
+            $otherReason     = isset($otherReasons[$worker->id]) ? trim($otherReasons[$worker->id]) : null;
+
+            $netAmount = max(0, $grossAmount - $kasbonDeduction - $otherDeduction);
 
             PayrollDetail::create([
-                'payroll_id'       => $payroll->id,
-                'worker_id'        => $worker->id,
-                'total_hari_hadir' => (int) $totalHari,
-                'daily_rate'       => $worker->daily_rate,
-                'gross_amount'     => $grossAmount,
-                'overtime_amount'  => $overtimeAmount,
-                'kasbon_deduction' => $kasbonDeduction,
-                'net_amount'       => $netAmount,
+                'payroll_id'              => $payroll->id,
+                'worker_id'              => $worker->id,
+                'total_hari_hadir'       => (float) $totalHari,
+                'daily_rate'             => $worker->daily_rate,
+                'salary_type'            => $worker->salary_type ?? 'harian',
+                'gross_amount'           => $grossAmount,
+                'overtime_amount'        => $overtimeAmount,
+                'kasbon_deduction'       => $kasbonDeduction,
+                'other_deduction'        => $otherDeduction,
+                'other_deduction_reason' => $otherReason ?: null,
+                'net_amount'             => $netAmount,
             ]);
 
             // Catat pemotongan kasbon per-kasbon secara FIFO (terlama dulu)
@@ -391,16 +411,27 @@ class PayrollController extends Controller
             $validated = $request->validate([
                 'new_worker_name' => 'required|string|max:255',
                 'jabatan'         => 'required',
-                'daily_rate'      => 'required|integer|min:0',
+                'salary_type'     => 'nullable|in:harian,mingguan,bulanan',
+                'daily_rate'      => 'nullable|integer|min:0',
+                'fixed_salary'    => 'nullable|integer|min:0',
                 'phone'           => 'nullable|string|max:20',
             ]);
 
+            $salaryType = $validated['salary_type'] ?? 'harian';
+
+            // Harian: daily_rate wajib
+            if ($salaryType === 'harian' && empty($validated['daily_rate'])) {
+                return back()->withErrors(['daily_rate' => 'Upah/Hari wajib diisi untuk tipe gaji Harian.'])->withInput();
+            }
+
             $worker = Worker::create([
-                'name'       => $validated['new_worker_name'],
-                'jabatan'    => $validated['jabatan'],
-                'daily_rate' => $validated['daily_rate'],
-                'phone'      => $validated['phone'] ?? null,
-                'is_active'  => true,
+                'name'         => $validated['new_worker_name'],
+                'jabatan'      => $validated['jabatan'],
+                'salary_type'  => $salaryType,
+                'daily_rate'   => $validated['daily_rate'] ?? 0,
+                'fixed_salary' => $salaryType !== 'harian' ? ($validated['fixed_salary'] ?? null) : null,
+                'phone'        => $validated['phone'] ?? null,
+                'is_active'    => true,
             ]);
 
             $workerId = $worker->id;

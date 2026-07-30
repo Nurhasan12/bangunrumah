@@ -96,6 +96,18 @@
                 </div>
             @endif
 
+            @if (($detail->other_deduction ?? 0) > 0)
+                <div class="flex justify-between items-center text-rose-600">
+                    <span>
+                        Potongan Lain
+                        @if ($detail->other_deduction_reason)
+                            <span class="text-[10px] text-slate-400 block">{{ $detail->other_deduction_reason }}</span>
+                        @endif
+                    </span>
+                    <span class="font-semibold">- Rp {{ number_format($detail->other_deduction) }}</span>
+                </div>
+            @endif
+
             <div
                 class="flex justify-between items-center pt-2 border-t border-slate-100 font-extrabold text-sm text-emerald-700">
                 <span>Gaji Net Periode Ini</span>

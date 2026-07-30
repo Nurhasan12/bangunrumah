@@ -4,9 +4,13 @@
         $assignedWorkers = $project->projectWorkers->where('is_active', true);
         $initialAtts = [];
         $initialKasbonDeductions = [];
+        $initialOvertimes = [];
+        $initialOvertimeRates = [];
         foreach ($weeklyGridData as $wId => $grid) {
             $initialAtts[$wId] = $grid['days_status'];
             $initialKasbonDeductions[$wId] = $grid['default_deduction'];
+            $initialOvertimes[$wId] = $grid['overtime_hours'] ?? [];
+            $initialOvertimeRates[$wId] = $grid['overtime_rates'] ?? [];
         }
     @endphp
 
@@ -94,7 +98,10 @@
         <form action="{{ route('admin.projects.absensi.store-weekly', $project) }}" method="POST"
             x-data="{
                 atts: @js($initialAtts),
-                deductions: @js($initialKasbonDeductions)
+                deductions: @js($initialKasbonDeductions),
+                overtimes: @js($initialOvertimes),
+                overtimeRates: @js($initialOvertimeRates),
+                showOvertime: {}
             }">
             @csrf
             <input type="hidden" name="week_start" value="{{ $weekStart->toDateString() }}">
@@ -128,14 +135,29 @@
                         <tbody class="divide-y divide-slate-100">
                             @foreach ($weeklyGridData as $wId => $grid)
                                 @php $w = $grid['worker']; @endphp
+                                {{-- Main Worker Row --}}
                                 <tr class="hover:bg-slate-50/50 transition-colors group">
                                     {{-- Worker Info (Sticky Pinned on Mobile Scroll) --}}
                                     <td
                                         class="px-3 sm:px-4 py-3 font-semibold text-slate-800 sticky left-0 bg-white group-hover:bg-slate-50/90 z-10 shadow-[2px_0_5px_rgba(0,0,0,0.05)]">
                                         <div class="text-xs font-bold text-slate-900 truncate max-w-[130px] sm:max-w-none">{{ $w->name }}</div>
                                         <div class="text-[10px] text-slate-400 font-normal truncate">
-                                            {{ $w->jabatanLabel() }} • Rp {{ number_format($w->daily_rate) }}/hr
+                                            {{ $w->jabatanLabel() }} •
+                                            @if($w->isHarian())
+                                                Rp {{ number_format($w->daily_rate) }}/hr
+                                            @else
+                                                <span class="text-indigo-600 font-semibold">{{ $w->salaryTypeLabel() }}</span>
+                                                Rp {{ number_format($w->fixed_salary ?? 0) }}
+                                            @endif
                                         </div>
+                                        {{-- Toggle Lemburan Row --}}
+                                        <button type="button"
+                                            @click="showOvertime['{{ $w->id }}'] = !showOvertime['{{ $w->id }}']"
+                                            class="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-amber-600 hover:text-amber-800 hover:bg-amber-50 px-1.5 py-0.5 rounded-lg transition-all border border-amber-200/60"
+                                            :class="showOvertime['{{ $w->id }}'] ? 'bg-amber-50 border-amber-300' : 'bg-white'">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                            Lembur
+                                        </button>
                                     </td>
 
                                     {{-- 7 Day Dropdowns --}}
@@ -171,7 +193,12 @@
 
                                     {{-- Gross Pay --}}
                                     <td class="px-3 py-3 text-right font-medium text-slate-700">
-                                        {{ $grid['gross_pay'] > 0 ? 'Rp ' . number_format($grid['gross_pay']) : '-' }}
+                                        @if($w->isHarian())
+                                            {{ $grid['gross_pay'] > 0 ? 'Rp ' . number_format($grid['gross_pay']) : '-' }}
+                                        @else
+                                            <span class="text-indigo-600 font-semibold text-[11px]">Rp {{ number_format($w->fixed_salary ?? 0) }}</span>
+                                            <span class="block text-[9px] text-slate-400">Tarif Tetap</span>
+                                        @endif
                                     </td>
 
                                     {{-- Editable Kasbon Deduction --}}
@@ -195,6 +222,41 @@
                                     {{-- Net Pay --}}
                                     <td class="px-4 py-3 text-right font-bold text-emerald-700 text-xs sm:text-sm">
                                         {{ $grid['net_pay'] > 0 ? 'Rp ' . number_format($grid['net_pay']) : '-' }}
+                                    </td>
+                                </tr>
+
+                                {{-- Expandable Lemburan Row --}}
+                                <tr x-show="showOvertime['{{ $w->id }}']"
+                                    class="bg-amber-50/40 border-b border-amber-100">
+                                    <td class="px-3 sm:px-4 py-2 sticky left-0 bg-amber-50/60 z-10">
+                                        <div class="text-[10px] font-bold text-amber-700 flex items-center gap-1">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                            Lemburan
+                                        </div>
+                                        <div class="text-[9px] text-amber-600 mt-0.5">Jam & Tarif/Jam</div>
+                                    </td>
+                                    @foreach ($weekDays as $dayObj)
+                                        @php $dStr = $dayObj->toDateString(); @endphp
+                                        <td class="px-1 py-2 border-l border-amber-100 {{ $dayObj->isToday() ? 'bg-amber-100/30' : '' }}">
+                                            <div class="space-y-1">
+                                                <input type="number"
+                                                    name="overtime_hours[{{ $w->id }}][{{ $dStr }}]"
+                                                    x-model="overtimes['{{ $w->id }}']['{{ $dStr }}']"
+                                                    min="0" max="12" step="0.5"
+                                                    placeholder="Jam"
+                                                    class="w-full rounded-lg border border-amber-200 bg-white text-[11px] px-1.5 py-1 text-center font-bold text-amber-700 focus:outline-none focus:ring-1 focus:ring-amber-400">
+                                                <input type="number"
+                                                    name="overtime_rate[{{ $w->id }}][{{ $dStr }}]"
+                                                    x-model="overtimeRates['{{ $w->id }}']['{{ $dStr }}']"
+                                                    min="0" step="1000"
+                                                    placeholder="Rp/jam"
+                                                    class="w-full rounded-lg border border-amber-200 bg-white text-[10px] px-1.5 py-1 text-center text-slate-600 focus:outline-none focus:ring-1 focus:ring-amber-400">
+                                            </div>
+                                        </td>
+                                    @endforeach
+                                    <td colspan="4" class="px-3 py-2 text-[10px] text-amber-700">
+                                        <span class="font-medium">Kosongkan tarif = otomatis daily_rate/8</span><br>
+                                        <span class="text-[9px] text-slate-400">Rp {{ number_format(round($w->daily_rate / 8)) }}/jam (default)</span>
                                     </td>
                                 </tr>
                             @endforeach

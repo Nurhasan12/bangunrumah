@@ -144,12 +144,15 @@ class ProjectController extends Controller
 
             $wAtts = $attendancesWeek->get($w->id, collect())->keyBy(fn($item) => Carbon::parse($item->date)->toDateString());
 
-            $daysStatus = [];
-            $totalDays = 0;
+            $daysStatus    = [];
+            $overtimeHours = [];
+            $overtimeRates = [];
+            $totalDays     = 0;
+            $totalOtAmount = 0;
 
             foreach ($weekDays as $dayObj) {
                 $dStr = $dayObj->toDateString();
-                $rec = $wAtts->get($dStr);
+                $rec  = $wAtts->get($dStr);
 
                 if ($rec) {
                     $stKey = match ($rec->status) {
@@ -164,21 +167,38 @@ class ProjectController extends Controller
                     } elseif ($stKey === 'setengah_hari') {
                         $totalDays += 0.5;
                     }
+
+                    // Overtime per hari
+                    $otH = (float) $rec->overtime_hours;
+                    $otR = $rec->overtime_rate_per_hour > 0
+                        ? (int) $rec->overtime_rate_per_hour
+                        : (int) round($w->daily_rate / 8);
+
+                    $overtimeHours[$dStr] = $otH > 0 ? $otH : null;
+                    $overtimeRates[$dStr] = ($otH > 0 && $rec->overtime_rate_per_hour > 0)
+                        ? (int) $rec->overtime_rate_per_hour
+                        : null;
+
+                    $totalOtAmount += (int) ($otH * $otR);
                 } else {
-                    $stKey = null; // Default null / kosong
+                    $stKey                = null;
+                    $overtimeHours[$dStr] = null;
+                    $overtimeRates[$dStr] = null;
                 }
 
                 $daysStatus[$dStr] = $stKey;
             }
 
-            $grossPay = (int) ($totalDays * $w->daily_rate);
-            $wKasbons = $activeKasbons->get($w->id, collect());
-            $kasbonTotal = $wKasbons->sum(fn($k) => $k->sisaKasbon());
+            $grossPay        = $w->effectiveGross((float) $totalDays, $totalOtAmount);
+            $wKasbons        = $activeKasbons->get($w->id, collect());
+            $kasbonTotal     = $wKasbons->sum(fn($k) => $k->sisaKasbon());
             $defaultDeduction = min($grossPay, $kasbonTotal);
 
             $weeklyGridData->put($w->id, [
                 'worker'            => $w,
                 'days_status'       => $daysStatus,
+                'overtime_hours'    => $overtimeHours,
+                'overtime_rates'    => $overtimeRates,
                 'total_days'        => $totalDays,
                 'gross_pay'         => $grossPay,
                 'kasbon_total'      => $kasbonTotal,

@@ -159,4 +159,52 @@ class ProjectReportController extends Controller
             'project', 'workerStats', 'totalDaysRecorded', 'grandGrossWage'
         ));
     }
+
+    /**
+     * Laporan 7: Evaluasi Finansial & Ringkasan Eksekutif Proyek
+     */
+    public function pdfEvaluasi(Project $project)
+    {
+        $project->load([
+            'workCategories.workItems',
+            'workCategories.materials',
+            'disbursements',
+            'materialPurchases',
+            'mandorWithdrawals.user',
+            'creator',
+        ]);
+
+        $disbursements = $project->disbursements()
+            ->latest('disbursement_date')
+            ->get();
+
+        $mandorWithdrawals = $project->mandorWithdrawals()
+            ->latest('date')
+            ->get();
+
+        $stats = [
+            'budget_total'     => $project->total_budget_estimate,
+            'budget_jasa'      => $project->totalBudgetJasa(),
+            'budget_bahan'     => $project->totalBudgetBahan(),
+
+            'terpakai_jasa'    => $project->totalJasaTerpakai(),
+            'terpakai_bahan'   => $project->totalBahanTerpakai(),
+            'total_terpakai'   => $project->totalJasaTerpakai() + $project->totalBahanTerpakai(),
+
+            'sisa_budget_jasa' => $project->sisaBudgetJasa(),
+            'sisa_budget_bahan'=> $project->sisaBudgetBahan(),
+            'sisa_budget_total'=> $project->sisaBudgetTotal(),
+
+            'total_cair'       => $project->totalDanaCair(),
+            'total_prive'      => $project->totalMandorWithdrawals(),
+            'total_pengeluaran'=> $project->totalPengeluaranReal(),
+            'sisa_kas'         => $project->sisaKasTangan(),
+            'overall_progress' => $project->overallProgress(),
+        ];
+
+        return view('pages.admin.projects.reports.evaluasi', compact(
+            'project', 'disbursements', 'mandorWithdrawals', 'stats'
+        ));
+    }
 }
+

@@ -7,19 +7,22 @@ use Illuminate\Database\Eloquent\Model;
 class PayrollDetail extends Model
 {
     protected $fillable = [
-        'payroll_id', 'worker_id', 'total_hari_hadir', 'daily_rate',
-        'gross_amount', 'overtime_amount', 'kasbon_deduction', 'net_amount', 'notes',
+        'payroll_id', 'worker_id', 'total_hari_hadir', 'daily_rate', 'salary_type',
+        'gross_amount', 'overtime_amount', 'kasbon_deduction',
+        'other_deduction', 'other_deduction_reason',
+        'net_amount', 'notes',
         'status', 'paid_at',
     ];
 
     protected $casts = [
-        'total_hari_hadir'  => 'float',
-        'daily_rate'        => 'integer',
-        'gross_amount'      => 'integer',
-        'overtime_amount'   => 'integer',
-        'kasbon_deduction'  => 'integer',
-        'net_amount'        => 'integer',
-        'paid_at'           => 'datetime',
+        'total_hari_hadir'        => 'float',
+        'daily_rate'              => 'integer',
+        'gross_amount'            => 'integer',
+        'overtime_amount'         => 'integer',
+        'kasbon_deduction'        => 'integer',
+        'other_deduction'         => 'integer',
+        'net_amount'              => 'integer',
+        'paid_at'                 => 'datetime',
     ];
 
     public function isPaid(): bool

@@ -59,6 +59,49 @@
                     class="bg-primary-600 hover:bg-primary-700 text-white font-medium text-xs px-4 py-2 rounded-xl transition-all shadow-xs flex items-center justify-center gap-1.5 h-[35px]">
                     <i data-lucide="zap" class="w-3.5 h-3.5"></i> Generate Otomatis
                 </button>
+
+                {{-- Potongan Gaji Opsional per Pekerja --}}
+                @php
+                    $activeWorkers = $project->projectWorkers()->with('worker')->where('is_active', true)->get();
+                @endphp
+                @if ($activeWorkers->isNotEmpty())
+                    <div class="col-span-1 sm:col-span-3 mt-1" x-data="{ showExtraDeductions: false }">
+                        <button type="button" @click="showExtraDeductions = !showExtraDeductions"
+                            class="inline-flex items-center gap-1.5 text-[11px] font-medium text-rose-600 hover:text-rose-700 border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-xl transition-all">
+                            <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
+                            <span x-text="showExtraDeductions ? 'Sembunyikan Potongan Gaji' : '+ Potongan Gaji Opsional'"></span>
+                        </button>
+
+                        <div x-show="showExtraDeductions" x-collapse class="mt-3 bg-rose-50/50 border border-rose-200/60 rounded-xl p-3.5 space-y-2">
+                            <div class="text-[10px] font-bold text-rose-700 uppercase tracking-wider mb-2 flex items-center gap-1">
+                                <i data-lucide="scissors" class="w-3 h-3"></i>
+                                Potongan Gaji Tambahan (Opsional) — Selain Kasbon
+                            </div>
+                            @foreach ($activeWorkers as $pw)
+                                @if ($pw->worker)
+                                    <div class="grid grid-cols-1 sm:grid-cols-[auto_1fr_1fr] gap-2 items-center bg-white rounded-xl px-3 py-2.5 border border-rose-100">
+                                        <div class="text-xs font-bold text-slate-800 min-w-[120px]">
+                                            {{ $pw->worker->name }}
+                                            <span class="text-[10px] font-normal text-slate-400 block">{{ $pw->worker->jabatanLabel() }}</span>
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] text-slate-500 mb-1">Nominal Potongan (Rp)</label>
+                                            <input type="number" name="other_deduction[{{ $pw->worker->id }}]"
+                                                min="0" step="1000" placeholder="0 = tidak ada potongan"
+                                                class="w-full rounded-xl border border-rose-200 bg-rose-50/30 px-2 py-1.5 text-xs font-bold text-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500/20">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] text-slate-500 mb-1">Alasan Potongan</label>
+                                            <input type="text" name="other_deduction_reason[{{ $pw->worker->id }}]"
+                                                placeholder="Cth: kerusakan alat, keterlambatan..."
+                                                class="w-full rounded-xl border border-rose-200 bg-white px-2 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500/20">
+                                        </div>
+                                    </div>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             </form>
         </div>
     </div>
@@ -217,6 +260,7 @@
                                 <th class="py-2.5 px-3 text-right">Upah/Hari</th>
                                 <th class="py-2.5 px-3 text-right">Gaji Gross</th>
                                 <th class="py-2.5 px-3 text-right text-red-500">Pot. Kasbon</th>
+                                <th class="py-2.5 px-3 text-right text-rose-600">Pot. Lain</th>
                                 <th class="py-2.5 px-3 text-right text-emerald-700">Net Diterima</th>
                                 <th class="py-2.5 px-3 text-center">Status</th>
                                 <th class="py-2.5 px-4 text-center">Aksi</th>
@@ -236,14 +280,26 @@
                                             <div>
                                                 <div class="text-slate-900 font-bold leading-snug">
                                                     {{ $det->worker ? $det->worker->name : 'Pekerja' }}</div>
-                                                <div class="text-[10px] text-slate-400 font-normal">
+                                                <div class="text-[10px] text-slate-400 font-normal flex items-center gap-1">
                                                     {{ $det->worker ? $det->worker->jabatanLabel() : '' }}
+                                                    @php
+                                                        $sType = $det->salary_type ?? ($det->worker?->salary_type ?? 'harian');
+                                                    @endphp
+                                                    @if ($sType !== 'harian')
+                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200">
+                                                            {{ $sType === 'mingguan' ? 'Mingguan' : 'Bulanan' }}
+                                                        </span>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </div>
                                     </td>
                                     <td class="py-2.5 px-3 text-center font-medium text-slate-700">
-                                        {{ number_format($det->total_hari_hadir, 1) }} hr
+                                        @if (($det->salary_type ?? 'harian') === 'harian')
+                                            {{ number_format($det->total_hari_hadir, 1) }} hr
+                                        @else
+                                            <span class="text-indigo-500 font-bold text-[11px]">Tetap</span>
+                                        @endif
                                     </td>
                                     <td class="py-2.5 px-3 text-right text-slate-600">
                                         Rp {{ number_format($det->daily_rate) }}
@@ -253,6 +309,18 @@
                                     </td>
                                     <td class="py-2.5 px-3 text-right font-semibold text-red-500">
                                         {{ $det->kasbon_deduction > 0 ? '(Rp ' . number_format($det->kasbon_deduction) . ')' : '-' }}
+                                    </td>
+                                    <td class="py-2.5 px-3 text-right font-semibold text-rose-600">
+                                        @if (($det->other_deduction ?? 0) > 0)
+                                            <span title="{{ $det->other_deduction_reason ?? '-' }}">
+                                                (Rp {{ number_format($det->other_deduction) }})
+                                            </span>
+                                            @if ($det->other_deduction_reason)
+                                                <div class="text-[9px] text-rose-400 font-normal truncate max-w-[80px]" title="{{ $det->other_deduction_reason }}">{{ $det->other_deduction_reason }}</div>
+                                            @endif
+                                        @else
+                                            <span class="text-slate-300">-</span>
+                                        @endif
                                     </td>
                                     <td class="py-2.5 px-3 text-right font-black text-emerald-700 text-xs">
                                         Rp {{ number_format($det->net_amount) }}

@@ -240,5 +240,42 @@
             </div>
         </div>
 
+        {{-- Card 7: PDF Evaluasi Finansial & Kasflow --}}
+        <div class="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 rounded-3xl border border-emerald-700/60 p-6 shadow-md hover:shadow-xl transition-all flex flex-col justify-between group text-white">
+            <div class="space-y-3">
+                <div class="flex justify-between items-start">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <i data-lucide="award" class="w-6 h-6 text-emerald-400"></i>
+                    </div>
+                    <span class="text-[10px] font-extrabold text-emerald-300 bg-emerald-500/20 px-2.5 py-1 rounded-full border border-emerald-400/30 uppercase">
+                        Executive Evaluation
+                    </span>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-white text-base">7. Laporan Evaluasi Finansial & Kasflow</h3>
+                    <p class="text-[11px] text-emerald-100/80 mt-1 leading-relaxed">
+                        Laporan komprehensif evaluasi total anggaran (RAB), rincian jasa vs bahan terpakai, riwayat pencairan per tanggal, serta penarikan prive pemilik.
+                    </p>
+                </div>
+                <div class="pt-2 border-t border-emerald-800/80 space-y-1.5 text-xs text-emerald-100/90">
+                    <div class="flex justify-between">
+                        <span>Total RAB Proyek:</span>
+                        <strong class="text-white">Rp {{ number_format($project->total_budget_estimate) }}</strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Total Prive Pemilik:</span>
+                        <strong class="text-amber-400">Rp {{ number_format($project->totalMandorWithdrawals()) }}</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 pt-4 border-t border-emerald-800/80">
+                <a href="{{ route('admin.projects.reports.evaluasi', $project) }}" target="_blank"
+                    class="w-full inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs py-2.5 rounded-xl transition-all shadow-md">
+                    <i data-lucide="file-text" class="w-4 h-4"></i> Cetak / Unduh PDF Evaluasi
+                </a>
+            </div>
+        </div>
+
     </div>
 </div>
+

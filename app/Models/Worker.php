@@ -11,11 +11,13 @@ class Worker extends Model
 
     protected $fillable = [
         'name', 'phone', 'jabatan', 'daily_rate', 'is_active',
+        'salary_type', 'fixed_salary',
     ];
 
     protected $casts = [
-        'daily_rate' => 'integer',
-        'is_active'  => 'boolean',
+        'daily_rate'   => 'integer',
+        'fixed_salary' => 'integer',
+        'is_active'    => 'boolean',
     ];
 
     public function projectWorkers()
@@ -64,5 +66,44 @@ class Worker extends Model
     public function jabatanLabel(): string
     {
         return self::jabatanLabelFor($this->jabatan);
+    }
+
+    public function isHarian(): bool
+    {
+        return ($this->salary_type ?? 'harian') === 'harian';
+    }
+
+    public function isMingguan(): bool
+    {
+        return $this->salary_type === 'mingguan';
+    }
+
+    public function isBulanan(): bool
+    {
+        return $this->salary_type === 'bulanan';
+    }
+
+    public function salaryTypeLabel(): string
+    {
+        return match ($this->salary_type ?? 'harian') {
+            'mingguan' => 'Gaji Mingguan',
+            'bulanan'  => 'Gaji Bulanan',
+            default    => 'Gaji Harian',
+        };
+    }
+
+    /**
+     * Hitung gross gaji untuk periode payroll.
+     * Untuk harian: totalHariHadir × daily_rate
+     * Untuk mingguan/bulanan: fixed_salary (tidak dari absensi)
+     */
+    public function effectiveGross(float $totalHariHadir, int $overtimeAmount = 0): int
+    {
+        if ($this->isHarian()) {
+            return (int) ($totalHariHadir * $this->daily_rate) + $overtimeAmount;
+        }
+
+        // Mingguan / bulanan: tarif tetap + lembur (opsional)
+        return (int) ($this->fixed_salary ?? 0) + $overtimeAmount;
     }
 }
