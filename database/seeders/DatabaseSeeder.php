@@ -19,21 +19,21 @@ class DatabaseSeeder extends Seeder
     {
         // ─── Admin User ───────────────────────────────────────────────────────
         $admin = User::create([
-            'name'     => 'Admin SiMandor',
-            'email'    => 'admin@simandor.id',
-            'password' => Hash::make('password'),
+            'name'     => 'Admin BangunRumah',
+            'email'    => 'admin@bangunrumah.biz.id',
+            'password' => Hash::make('adminbangunrumah1'),
             'role'     => 'admin',
-            'phone'    => '081234567890',
+            'phone'    => '085882835513',
             'email_verified_at' => now(),
         ]);
 
         // ─── Mandor User ──────────────────────────────────────────────────────
         $mandor = User::create([
             'name'     => 'Pak Parno',
-            'email'    => 'mandor@simandor.id',
-            'password' => Hash::make('password'),
+            'email'    => 'mandor@bangunrumah.biz.id',
+            'password' => Hash::make('mandorparno1'),
             'role'     => 'mandor',
-            'phone'    => '082198765432',
+            'phone'    => '0882006483337',
             'email_verified_at' => now(),
         ]);
 

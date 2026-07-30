@@ -5,10 +5,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="csrf-token" content="{{ csrf_token() }}" />
-    <title>{{ $title ?? 'SiMandor' }} — Manajemen Proyek Konstruksi</title>
+    <title>{{ $title ?? 'bangunrumah' }} — Manajemen Proyek Konstruksi</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -53,13 +54,36 @@
     </script>
 
     <style>
-        [x-cloak] { display: none !important; }
-        ::-webkit-scrollbar { width: 5px; height: 5px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        .table-row-hover:hover { background-color: #f8fafc; }
-        .modal-backdrop { background-color: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px); }
+        [x-cloak] {
+            display: none !important;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .table-row-hover:hover {
+            background-color: #f8fafc;
+        }
+
+        .modal-backdrop {
+            background-color: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(4px);
+        }
     </style>
 </head>
 
@@ -78,11 +102,12 @@
 
         <!-- Logo -->
         <div class="flex items-center gap-3 px-5 py-4 border-b border-slate-800">
-            <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-primary-600 to-indigo-500 flex items-center justify-center shrink-0 shadow-md">
-                <i data-lucide="building-2" class="w-4.5 h-4.5 text-white"></i>
+            <div
+                class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-800 flex items-center justify-center shadow-md shadow-brand-600/20 group-hover:scale-105 transition-transform overflow-hidden p-2">
+                <img src="{{ asset('logo.png') }}" alt="Logo" class="w-full h-full object-contain">
             </div>
             <div>
-                <div class="font-bold text-sm tracking-tight text-white">SiMandor</div>
+                <div class="font-bold text-sm tracking-tight text-white">BangunRumah</div>
                 <div class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Manajemen Proyek</div>
             </div>
         </div>
@@ -93,7 +118,8 @@
 
             <a href="{{ route('admin.dashboard') }}"
                 class="group flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all {{ request()->routeIs('admin.dashboard') ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200' }}">
-                <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0 transition-transform group-hover:scale-105"></i>
+                <i data-lucide="layout-dashboard"
+                    class="w-4 h-4 shrink-0 transition-transform group-hover:scale-105"></i>
                 <span>Dashboard</span>
             </a>
 
@@ -109,12 +135,13 @@
                 <span>Tenaga Kerja</span>
             </a>
 
-            @if(auth()->user()?->isAdmin())
-            <a href="{{ route('admin.users.index') }}"
-                class="group flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all {{ request()->routeIs('admin.users.*') ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200' }}">
-                <i data-lucide="shield-check" class="w-4 h-4 shrink-0 transition-transform group-hover:scale-105"></i>
-                <span>Manajemen User</span>
-            </a>
+            @if (auth()->user()?->isAdmin())
+                <a href="{{ route('admin.users.index') }}"
+                    class="group flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all {{ request()->routeIs('admin.users.*') ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200' }}">
+                    <i data-lucide="shield-check"
+                        class="w-4 h-4 shrink-0 transition-transform group-hover:scale-105"></i>
+                    <span>Manajemen User</span>
+                </a>
             @endif
 
             <div class="pt-4">
@@ -131,16 +158,20 @@
         <!-- User Info -->
         <div class="px-3 py-3 border-t border-slate-800">
             <div class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-slate-800/80 transition-colors">
-                <div class="w-7 h-7 rounded-full bg-primary-500 flex items-center justify-center text-[11px] font-bold text-white shrink-0 shadow-inner">
+                <div
+                    class="w-7 h-7 rounded-full bg-primary-500 flex items-center justify-center text-[11px] font-bold text-white shrink-0 shadow-inner">
                     {{ auth()->user()?->initials() ?? 'A' }}
                 </div>
                 <div class="flex-1 min-w-0">
                     <p class="text-xs font-semibold text-white truncate">{{ auth()->user()?->name ?? 'Admin' }}</p>
-                    <p class="text-[10px] text-slate-400 truncate capitalize">{{ auth()->user()?->role ?? 'admin' }}</p>
+                    <p class="text-[10px] text-slate-400 truncate capitalize">{{ auth()->user()?->role ?? 'admin' }}
+                    </p>
                 </div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit" class="text-slate-400 hover:text-red-400 transition-colors p-1 rounded-md hover:bg-slate-700" title="Logout">
+                    <button type="submit"
+                        class="text-slate-400 hover:text-red-400 transition-colors p-1 rounded-md hover:bg-slate-700"
+                        title="Logout">
                         <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                     </button>
                 </form>
@@ -152,7 +183,8 @@
     <div class="lg:pl-60 flex flex-col min-h-screen">
 
         <!-- Top bar -->
-        <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80 h-13 flex items-center px-4 sm:px-6 gap-4 shadow-sm">
+        <header
+            class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80 h-13 flex items-center px-4 sm:px-6 gap-4 shadow-sm">
             <button @click="sidebarOpen = !sidebarOpen"
                 class="lg:hidden p-1.5 rounded-md text-slate-500 hover:bg-slate-100 transition-colors">
                 <i data-lucide="menu" class="w-5 h-5"></i>
@@ -172,14 +204,16 @@
         <!-- Page content -->
         <main class="flex-1 px-4 sm:px-6 py-6">
             @if (session('success'))
-                <div class="mb-5 flex items-center gap-3 px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-semibold shadow-sm">
+                <div
+                    class="mb-5 flex items-center gap-3 px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-semibold shadow-sm">
                     <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
                     {{ session('success') }}
                 </div>
             @endif
 
             @if (session('error'))
-                <div class="mb-5 flex items-center gap-3 px-4 py-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-semibold shadow-sm">
+                <div
+                    class="mb-5 flex items-center gap-3 px-4 py-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-semibold shadow-sm">
                     <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-red-600"></i>
                     {{ session('error') }}
                 </div>
@@ -189,12 +223,12 @@
         </main>
 
         <footer class="border-t border-slate-200/80 px-6 py-3.5 text-center text-[11px] text-slate-400 bg-white">
-            SiMandor &copy; {{ date('Y') }} — Sistem Manajemen Proyek Konstruksi
+            bangunrumah.biz.id &copy; {{ date('Y') }} — Sistem Manajemen Proyek Konstruksi
         </footer>
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('DOMContentLoaded', function() {
             if (window.lucide) {
                 lucide.createIcons();
             }
