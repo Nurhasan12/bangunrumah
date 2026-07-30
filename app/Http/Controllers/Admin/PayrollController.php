@@ -64,7 +64,7 @@ class PayrollController extends Controller
                 ->get();
 
             $totalHari = $attendances->where('status', 'hadir')->count()
-                       + ($attendances->where('status', 'setengah_hari')->count() * 0.5);
+                + ($attendances->where('status', 'setengah_hari')->count() * 0.5);
 
             $overtimeHours  = $attendances->sum('overtime_hours');
             $overtimeAmount = (int) ($overtimeHours * ($worker->daily_rate / 8));
@@ -390,7 +390,7 @@ class PayrollController extends Controller
         if ($request->filled('new_worker_name')) {
             $validated = $request->validate([
                 'new_worker_name' => 'required|string|max:255',
-                'jabatan'         => 'required|in:tukang,kepala_tukang,laden,lainnya',
+                'jabatan'         => 'required',
                 'daily_rate'      => 'required|integer|min:0',
                 'phone'           => 'nullable|string|max:20',
             ]);

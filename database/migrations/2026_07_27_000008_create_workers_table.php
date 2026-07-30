@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('phone', 20)->nullable();
-            $table->enum('jabatan', ['tukang', 'kepala_tukang', 'laden', 'lainnya'])->default('tukang');
+            $table->string('jabatan', 100)->nullable();
             $table->bigInteger('daily_rate')->default(0); // Rupiah per hari
             $table->boolean('is_active')->default(true);
             $table->timestamps();

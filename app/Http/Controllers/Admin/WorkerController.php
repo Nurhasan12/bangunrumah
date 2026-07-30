@@ -20,7 +20,7 @@ class WorkerController extends Controller
         $validated = $request->validate([
             'name'       => 'required|string|max:255',
             'phone'      => 'nullable|string|max:20',
-            'jabatan'    => 'required|in:tukang,kepala_tukang,laden,lainnya',
+            'jabatan'    => 'required',
             'daily_rate' => 'required|integer|min:0',
             'is_active'  => 'boolean',
         ]);
@@ -35,7 +35,7 @@ class WorkerController extends Controller
         $validated = $request->validate([
             'name'       => 'required|string|max:255',
             'phone'      => 'nullable|string|max:20',
-            'jabatan'    => 'required|in:tukang,kepala_tukang,laden,lainnya',
+            'jabatan'    => 'required',
             'daily_rate' => 'required|integer|min:0',
             'is_active'  => 'nullable|boolean',
         ]);
@@ -57,9 +57,13 @@ class WorkerController extends Controller
                 $newLab = Worker::jabatanLabelFor($newJabatan);
                 $notesArr[] = "Jabatan: {$oldLab} ➔ {$newLab}";
 
-                if ($oldJabatan === 'laden' && in_array($newJabatan, ['tukang', 'kepala_tukang'])) {
+                if ($oldJabatan === 'kenek' && in_array($newJabatan, ['tukang', 'kepala_tukang'])) {
                     $changeType = 'promosi';
                 } elseif ($oldJabatan === 'tukang' && $newJabatan === 'kepala_tukang') {
+                    $changeType = 'promosi';
+                } elseif ($oldJabatan === 'kepala_tukang' && $newJabatan === 'mandor') {
+                    $changeType = 'promosi';
+                } elseif ($oldJabatan === 'mandor' && $newJabatan === 'finance') {
                     $changeType = 'promosi';
                 }
             }

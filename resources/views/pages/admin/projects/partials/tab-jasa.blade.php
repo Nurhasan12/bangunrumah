@@ -1,17 +1,23 @@
 {{-- ══════════════════════ TAB TRACKING JASA ══════════════════════ --}}
 <div x-show="tab==='jasa'" x-cloak x-data="{ jasaSubtab: 'daftar' }" class="space-y-4">
     {{-- Header Bar & Subtab Switcher --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+    <div
+        class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
         {{-- Sub-tab Switcher Buttons --}}
-        <div class="flex items-center gap-1.5 bg-slate-100/90 p-1.5 rounded-xl border border-slate-200/60 text-xs shrink-0">
-            <button type="button" @click="jasaSubtab = 'daftar'; if (window.lucide) setTimeout(() => lucide.createIcons(), 50)"
-                :class="jasaSubtab === 'daftar' ? 'bg-emerald-600 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900 font-semibold'"
+        <div
+            class="flex items-center gap-1.5 bg-slate-100/90 p-1.5 rounded-xl border border-slate-200/60 text-xs shrink-0">
+            <button type="button"
+                @click="jasaSubtab = 'daftar'; if (window.lucide) setTimeout(() => lucide.createIcons(), 50)"
+                :class="jasaSubtab === 'daftar' ? 'bg-emerald-600 text-white font-bold shadow-xs' :
+                    'text-slate-600 hover:text-slate-900 font-semibold'"
                 class="flex items-center gap-2 px-3.5 py-2 rounded-lg transition-all">
                 <i data-lucide="clipboard-list" class="w-4 h-4"></i>
                 <span>Daftar Pekerjaan Jasa</span>
             </button>
-            <button type="button" @click="jasaSubtab = 'simulasi'; if (window.lucide) setTimeout(() => lucide.createIcons(), 50)"
-                :class="jasaSubtab === 'simulasi' ? 'bg-emerald-600 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900 font-semibold'"
+            <button type="button"
+                @click="jasaSubtab = 'simulasi'; if (window.lucide) setTimeout(() => lucide.createIcons(), 50)"
+                :class="jasaSubtab === 'simulasi' ? 'bg-emerald-600 text-white font-bold shadow-xs' :
+                    'text-slate-600 hover:text-slate-900 font-semibold'"
                 class="flex items-center gap-2 px-3.5 py-2 rounded-lg transition-all">
                 <i data-lucide="calculator" class="w-4 h-4"></i>
                 <span>Perhitungan & Simulasi</span>
@@ -41,137 +47,156 @@
                     {{-- Row 1: Category Name (Left), Status Badge & Progress Bar (Right) --}}
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         {{-- Left Column: Category Name & Floor --}}
-                    <div class="flex items-center gap-2 min-w-0 flex-1">
-                        <button @click="open=!open" class="text-slate-400 hover:text-slate-600 transition-colors p-1 shrink-0">
-                            <i :data-lucide="open ? 'chevron-down' : 'chevron-right'" class="w-4 h-4"></i>
-                        </button>
-                        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                            @if ($category->kode)
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <button @click="open=!open"
+                                class="text-slate-400 hover:text-slate-600 transition-colors p-1 shrink-0">
+                                <i :data-lucide="open ? 'chevron-down' : 'chevron-right'" class="w-4 h-4"></i>
+                            </button>
+                            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                                @if ($category->kode)
+                                    <span
+                                        class="text-[10px] font-bold text-primary-700 bg-primary-50 border border-primary-200 px-1.5 py-0.5 rounded shrink-0">{{ $category->kode }}</span>
+                                @endif
+                                <h4 class="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug break-words">
+                                    {{ $category->name }}
+                                </h4>
                                 <span
-                                    class="text-[10px] font-bold text-primary-700 bg-primary-50 border border-primary-200 px-1.5 py-0.5 rounded shrink-0">{{ $category->kode }}</span>
-                            @endif
-                            <h4 class="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug break-words">
-                                {{ $category->name }}
-                            </h4>
-                            <span
-                                class="text-[10px] font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full shrink-0">{{ $category->floorLabel() }}</span>
-                        </div>
-                    </div>
-
-                    @php
-                        $catProg = $category->progressPercent();
-                        $catBadge = $catProg >= 100 ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : ($catProg > 0 ? 'bg-blue-100 text-blue-800 border-blue-200' : 'bg-slate-100 text-slate-500 border-slate-200');
-                        $catStatusLabel = $catProg >= 100 ? '✓ Selesai' : ($catProg > 0 ? '⏳ Dalam Proses' : 'Belum Mulai');
-                    @endphp
-
-                    {{-- Right Column: Status Badge, Progress Bar & Action Buttons --}}
-                    <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
-                        <span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $catBadge }} border shadow-2xs shrink-0">
-                            {{ $catStatusLabel }}
-                        </span>
-
-                        <div class="flex items-center gap-1.5 w-28 shrink-0">
-                            <div class="flex-1 bg-slate-200/80 rounded-full h-2 overflow-hidden border border-slate-200">
-                                <div class="bg-primary-600 h-full rounded-full transition-all duration-300" style="width: {{ $catProg }}%"></div>
+                                    class="text-[10px] font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full shrink-0">{{ $category->floorLabel() }}</span>
                             </div>
-                            <span class="text-[11px] font-extrabold text-primary-700 w-8 text-right shrink-0">{{ $catProg }}%</span>
                         </div>
 
-                    {{-- Action Buttons: Edit Kategori, Hapus Kategori --}}
-                    <div class="flex items-center gap-1 shrink-0 pt-0.5">
-                        <button x-data
-                            @click="$dispatch('edit-category', {
+                        @php
+                            $catProg = $category->progressPercent();
+                            $catBadge =
+                                $catProg >= 100
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                    : ($catProg > 0
+                                        ? 'bg-blue-100 text-blue-800 border-blue-200'
+                                        : 'bg-slate-100 text-slate-500 border-slate-200');
+                            $catStatusLabel =
+                                $catProg >= 100 ? '✓ Selesai' : ($catProg > 0 ? '⏳ Dalam Proses' : 'Belum Mulai');
+                        @endphp
+
+                        {{-- Right Column: Status Badge, Progress Bar & Action Buttons --}}
+                        <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+                            <span
+                                class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $catBadge }} border shadow-2xs shrink-0">
+                                {{ $catStatusLabel }}
+                            </span>
+
+                            <div class="flex items-center gap-1.5 w-28 shrink-0">
+                                <div
+                                    class="flex-1 bg-slate-200/80 rounded-full h-2 overflow-hidden border border-slate-200">
+                                    <div class="bg-primary-600 h-full rounded-full transition-all duration-300"
+                                        style="width: {{ $catProg }}%"></div>
+                                </div>
+                                <span
+                                    class="text-[11px] font-extrabold text-primary-700 w-8 text-right shrink-0">{{ $catProg }}%</span>
+                            </div>
+
+                            {{-- Action Buttons: Edit Kategori, Hapus Kategori --}}
+                            <div class="flex items-center gap-1 shrink-0 pt-0.5">
+                                <button x-data
+                                    @click="$dispatch('edit-category', {
                                 id: {{ $category->id }},
                                 kode: '{{ addslashes($category->kode ?? '') }}',
                                 name: '{{ addslashes($category->name) }}',
                                 floor: '{{ $category->floor }}'
                             }); $dispatch('open-modal','edit-category-jasa')"
-                            class="text-slate-500 hover:text-primary-600 p-1.5 rounded-xl hover:bg-primary-50 transition-all border border-slate-200/80 bg-white"
-                            title="Edit Kategori">
-                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                        </button>
+                                    class="text-slate-500 hover:text-primary-600 p-1.5 rounded-xl hover:bg-primary-50 transition-all border border-slate-200/80 bg-white"
+                                    title="Edit Kategori">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
 
-                        <form action="{{ route('admin.projects.categories.destroy', [$project, $category]) }}"
-                            method="POST"
-                            onsubmit="return confirm('Hapus kategori {{ addslashes($category->name) }} beserta semua item di dalamnya?')">
-                            @csrf @method('DELETE')
-                            <button type="submit"
-                                class="text-slate-400 hover:text-red-600 p-1.5 rounded-xl hover:bg-red-50 transition-all border border-slate-200/80 bg-white"
-                                title="Hapus Kategori">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </form>
-                    </div>
-                </div>
+                                <form action="{{ route('admin.projects.categories.destroy', [$project, $category]) }}"
+                                    method="POST"
+                                    onsubmit="return confirm('Hapus kategori {{ addslashes($category->name) }} beserta semua item di dalamnya?')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit"
+                                        class="text-slate-400 hover:text-red-600 p-1.5 rounded-xl hover:bg-red-50 transition-all border border-slate-200/80 bg-white"
+                                        title="Hapus Kategori">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
 
-                {{-- Row 2: Financial Breakdown Bar --}}
-                <div class="flex flex-wrap items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-200/60 gap-2">
-                    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                        <span>Budget Jasa: <strong class="text-slate-800 font-bold">Rp {{ number_format($category->totalBudgetJasa()) }}</strong></span>
-                        <span class="text-slate-300">•</span>
-                        <span>Terpakai: <strong class="text-primary-700 font-bold">Rp {{ number_format($category->totalJasaTerpakai()) }}</strong></span>
+                        {{-- Row 2: Financial Breakdown Bar --}}
+                        <div
+                            class="flex flex-wrap items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-200/60 gap-2">
+                            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                                <span>Budget Jasa: <strong class="text-slate-800 font-bold">Rp
+                                        {{ number_format($category->totalBudgetJasa()) }}</strong></span>
+                                <span class="text-slate-300">•</span>
+                                <span>Terpakai: <strong class="text-primary-700 font-bold">Rp
+                                        {{ number_format($category->totalJasaTerpakai()) }}</strong></span>
+                            </div>
+                            <div>
+                                <span>Sisa: <strong class="text-emerald-700 font-bold">Rp
+                                        {{ number_format($category->totalBudgetJasa() - $category->totalJasaTerpakai()) }}</strong></span>
+                            </div>
+                        </div>
                     </div>
-                    <div>
-                        <span>Sisa: <strong class="text-emerald-700 font-bold">Rp {{ number_format($category->totalBudgetJasa() - $category->totalJasaTerpakai()) }}</strong></span>
-                    </div>
-                </div>
-            </div>
 
-            <div x-show="open" x-collapse>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-xs">
-                        <thead>
-                            <tr
-                                class="border-b border-slate-100 bg-slate-50/50 text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
-                                <th class="text-left px-4 py-2.5">Nama Pekerjaan</th>
-                                <th class="text-right px-3 py-2.5">Dana Jasa</th>
-                                <th class="text-center px-3 py-2.5 w-28">Status</th>
-                                <th class="text-center px-3 py-2.5 w-36">Progress</th>
-                                <th class="text-right px-3 py-2.5">Terpakai</th>
-                                <th class="text-right px-3 py-2.5">Sisa</th>
-                                <th class="text-center px-3 py-2.5 w-16">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-50">
-                            @forelse($category->workItems->sortBy('sort_order') as $item)
-                                @php
-                                    $rowBg = $item->status === 'selesai' ? 'bg-emerald-50/40' : '';
-                                    $badgeMap = [
-                                        'belum_mulai' => 'bg-slate-100 text-slate-500',
-                                        'proses' => 'bg-blue-100 text-blue-600',
-                                        'selesai' => 'bg-emerald-100 text-emerald-600',
-                                    ];
-                                    $bc = $badgeMap[$item->status] ?? 'bg-slate-100 text-slate-500';
-                                @endphp
-                                <tr class="hover:bg-slate-50/70 transition-colors group {{ $rowBg }}">
-                                    <td class="px-4 py-3 font-medium text-slate-800 min-w-[140px]">{{ $item->name }}</td>
-                                    <td class="px-3 py-3 text-right font-medium text-slate-700 whitespace-nowrap">Rp
-                                        {{ number_format($item->budget_jasa) }}</td>
-                                    <td class="px-3 py-3 text-center whitespace-nowrap">
-                                        <span
-                                            class="inline-flex items-center justify-center w-24 px-2 py-0.5 rounded-full text-[10px] font-bold {{ $bc }}">{{ $item->statusLabel() }}</span>
-                                    </td>
-                                    <td class="px-3 py-3 min-w-[110px]">
-                                        <div class="flex items-center gap-2">
-                                            <div
-                                                class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                                <div class="h-full bg-blue-500 rounded-full"
-                                                    style="width:{{ $item->progress_percent }}%"></div>
-                                            </div>
-                                            <span
-                                                class="font-bold text-slate-600 shrink-0 text-[11px]">{{ $item->progress_percent }}%</span>
-                                        </div>
-                                    </td>
-                                    <td class="px-3 py-3 text-right text-slate-600 whitespace-nowrap">Rp
-                                        {{ number_format($item->jasa_terpakai) }}</td>
-                                    <td class="px-3 py-3 text-right font-semibold text-emerald-600 whitespace-nowrap">Rp
-                                        {{ number_format($item->sisaDana()) }}</td>
-                                    <td class="px-3 py-3 text-center whitespace-nowrap">
-                                        <div
-                                            class="flex items-center justify-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all">
-                                            {{-- Tombol Edit Item --}}
-                                            <button x-data
-                                                @click="$dispatch('edit-workitem', {
+                    <div x-show="open" x-collapse>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs">
+                                <thead>
+                                    <tr
+                                        class="border-b border-slate-100 bg-slate-50/50 text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
+                                        <th class="text-left px-4 py-2.5">Nama Pekerjaan</th>
+                                        <th class="text-right px-3 py-2.5">Dana Jasa</th>
+                                        <th class="text-center px-3 py-2.5 w-28">Status</th>
+                                        <th class="text-center px-3 py-2.5 w-36">Progress</th>
+                                        <th class="text-right px-3 py-2.5">Terpakai</th>
+                                        <th class="text-right px-3 py-2.5">Sisa</th>
+                                        <th class="text-center px-3 py-2.5 w-16">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-50">
+                                    @forelse($category->workItems->sortBy('sort_order') as $item)
+                                        @php
+                                            $rowBg = $item->status === 'selesai' ? 'bg-emerald-50/40' : '';
+                                            $badgeMap = [
+                                                'belum_mulai' => 'bg-slate-100 text-slate-500',
+                                                'proses' => 'bg-blue-100 text-blue-600',
+                                                'selesai' => 'bg-emerald-100 text-emerald-600',
+                                            ];
+                                            $bc = $badgeMap[$item->status] ?? 'bg-slate-100 text-slate-500';
+                                        @endphp
+                                        <tr class="hover:bg-slate-50/70 transition-colors group {{ $rowBg }}">
+                                            <td class="px-4 py-3 font-medium text-slate-800 min-w-[140px]">
+                                                {{ $item->name }}</td>
+                                            <td
+                                                class="px-3 py-3 text-right font-medium text-slate-700 whitespace-nowrap">
+                                                Rp
+                                                {{ number_format($item->budget_jasa) }}</td>
+                                            <td class="px-3 py-3 text-center whitespace-nowrap">
+                                                <span
+                                                    class="inline-flex items-center justify-center w-24 px-2 py-0.5 rounded-full text-[10px] font-bold {{ $bc }}">{{ $item->statusLabel() }}</span>
+                                            </td>
+                                            <td class="px-3 py-3 min-w-[110px]">
+                                                <div class="flex items-center gap-2">
+                                                    <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                                        <div class="h-full bg-blue-500 rounded-full"
+                                                            style="width:{{ $item->progress_percent }}%"></div>
+                                                    </div>
+                                                    <span
+                                                        class="font-bold text-slate-600 shrink-0 text-[11px]">{{ $item->progress_percent }}%</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-3 py-3 text-right text-slate-600 whitespace-nowrap">Rp
+                                                {{ number_format($item->jasa_terpakai) }}</td>
+                                            <td
+                                                class="px-3 py-3 text-right font-semibold text-emerald-600 whitespace-nowrap">
+                                                Rp
+                                                {{ number_format($item->sisaDana()) }}</td>
+                                            <td class="px-3 py-3 text-center whitespace-nowrap">
+                                                <div
+                                                    class="flex items-center justify-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all">
+                                                    {{-- Tombol Edit Item --}}
+                                                    <button x-data
+                                                        @click="$dispatch('edit-workitem', {
                                                     id: {{ $item->id }},
                                                     name: '{{ addslashes($item->name) }}',
                                                     budget_jasa: {{ $item->budget_jasa }},
@@ -182,42 +207,46 @@
                                                     detail_tahapan: '{{ addslashes($item->detail_tahapan ?? '') }}',
                                                     catatan: '{{ addslashes($item->catatan ?? '') }}'
                                                 }); $dispatch('open-modal','edit-workitem-modal')"
-                                                class="text-slate-400 hover:text-primary-600 p-1.5 rounded-lg hover:bg-primary-50 transition-all"
-                                                title="Edit">
-                                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                                            </button>
-                                            {{-- Tombol Hapus Item --}}
-                                            <form
-                                                action="{{ route('admin.projects.work-items.destroy', [$project, $item]) }}"
-                                                method="POST"
-                                                onsubmit="return confirm('Hapus item {{ addslashes($item->name) }}?')">
-                                                @csrf @method('DELETE')
-                                                <button type="submit"
-                                                    class="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-all"
-                                                    title="Hapus">
-                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="7"
-                                        class="px-5 py-5 text-center text-slate-400 italic text-xs">Belum ada
-                                        item pekerjaan dalam kategori ini</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-                {{-- Tombol Tambah Pekerjaan (Footer Kategori) --}}
-                <div class="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between">
-                    <button x-data
-                        @click="$dispatch('add-workitem-category', { id: {{ $category->id }}, name: '{{ addslashes($category->name) }}' }); $dispatch('open-modal','add-workitem-modal')"
-                        class="inline-flex items-center gap-1.5 text-xs font-bold text-primary-600 hover:text-primary-700 px-3 py-1.5 rounded-xl hover:bg-primary-50 transition-all border border-dashed border-primary-300 hover:border-primary-400">
-                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Pekerjaan ke {{ $category->name }}
-                    </button>
+                                                        class="text-slate-400 hover:text-primary-600 p-1.5 rounded-lg hover:bg-primary-50 transition-all"
+                                                        title="Edit">
+                                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                                    </button>
+                                                    {{-- Tombol Hapus Item --}}
+                                                    <form
+                                                        action="{{ route('admin.projects.work-items.destroy', [$project, $item]) }}"
+                                                        method="POST"
+                                                        onsubmit="return confirm('Hapus item {{ addslashes($item->name) }}?')">
+                                                        @csrf @method('DELETE')
+                                                        <button type="submit"
+                                                            class="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-all"
+                                                            title="Hapus">
+                                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="7"
+                                                class="px-5 py-5 text-center text-slate-400 italic text-xs">Belum ada
+                                                item pekerjaan dalam kategori ini</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                        {{-- Tombol Tambah Pekerjaan (Footer Kategori) --}}
+                        <div
+                            class="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between">
+                            <button x-data
+                                @click="$dispatch('add-workitem-category', { id: {{ $category->id }}, name: '{{ addslashes($category->name) }}' }); $dispatch('open-modal','add-workitem-modal')"
+                                class="inline-flex items-center gap-1.5 text-xs font-bold text-primary-600 hover:text-primary-700 px-3 py-1.5 rounded-xl hover:bg-primary-50 transition-all border border-dashed border-primary-300 hover:border-primary-400">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Pekerjaan ke
+                                {{ $category->name }}
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         @empty
@@ -254,28 +283,34 @@
             }">
 
             {{-- Widget Header --}}
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-700/70 pb-3">
+            <div
+                class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-700/70 pb-3">
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="p-1.5 bg-indigo-500/20 text-indigo-300 rounded-lg">
                             <i data-lucide="calculator" class="w-4 h-4"></i>
                         </span>
-                        <h3 class="text-xs sm:text-sm font-bold text-white">Simulasi Ketahanan Upah & Runway Tim Pekerja</h3>
+                        <h3 class="text-xs sm:text-sm font-bold text-white">Simulasi Ketahanan Upah & Runway Tim
+                            Pekerja</h3>
                     </div>
                     <p class="text-[11px] text-slate-300 mt-0.5">
-                        Proyeksi sisa ketahanan uang tunai & sisa anggaran jasa untuk menggaji {{ $activeWorkerCount }} pekerja aktif.
+                        Proyeksi sisa ketahanan uang tunai & sisa anggaran jasa untuk menggaji {{ $activeWorkerCount }}
+                        pekerja aktif.
                     </p>
                 </div>
 
                 {{-- Mode Switcher --}}
-                <div class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 text-[11px] shrink-0">
+                <div
+                    class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 text-[11px] shrink-0">
                     <button type="button" @click="mode = 'real'"
-                        :class="mode === 'real' ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'"
+                        :class="mode === 'real' ? 'bg-indigo-600 text-white font-bold shadow-xs' :
+                            'text-slate-400 hover:text-white'"
                         class="px-2.5 py-1 rounded-lg transition-all flex items-center gap-1">
                         <i data-lucide="user-check" class="w-3 h-3"></i> Realistis (Histori Absen)
                     </button>
                     <button type="button" @click="mode = 'full'"
-                        :class="mode === 'full' ? 'bg-indigo-600 text-white font-bold shadow-xs' : 'text-slate-400 hover:text-white'"
+                        :class="mode === 'full' ? 'bg-indigo-600 text-white font-bold shadow-xs' :
+                            'text-slate-400 hover:text-white'"
                         class="px-2.5 py-1 rounded-lg transition-all flex items-center gap-1">
                         <i data-lucide="users" class="w-3 h-3"></i> Full 100% Hadir
                     </button>
@@ -289,11 +324,15 @@
                 <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60 space-y-1">
                     <div class="text-[10px] text-slate-400 uppercase font-semibold flex items-center justify-between">
                         <span>Beban Upah Harian Tim</span>
-                        <span class="text-[9px] bg-slate-700 text-slate-300 px-1.5 py-0.5 rounded">{{ $activeWorkerCount }} Pekerja</span>
+                        <span
+                            class="text-[9px] bg-slate-700 text-slate-300 px-1.5 py-0.5 rounded">{{ $activeWorkerCount }}
+                            Pekerja</span>
                     </div>
                     <div class="text-base font-extrabold text-indigo-300">
-                        <span x-show="mode === 'real'">Rp {{ number_format($realDailyBurnRate) }} <span class="text-[10px] font-normal text-slate-400">/hr</span></span>
-                        <span x-show="mode === 'full'">Rp {{ number_format($fullDailyBurnRate) }} <span class="text-[10px] font-normal text-slate-400">/hr</span></span>
+                        <span x-show="mode === 'real'">Rp {{ number_format($realDailyBurnRate) }} <span
+                                class="text-[10px] font-normal text-slate-400">/hr</span></span>
+                        <span x-show="mode === 'full'">Rp {{ number_format($fullDailyBurnRate) }} <span
+                                class="text-[10px] font-normal text-slate-400">/hr</span></span>
                     </div>
                     <div class="text-[10px] text-slate-400">
                         <span x-show="mode === 'real'">Rata-rata upah harian berdasarkan kehadiran aktual</span>
@@ -305,11 +344,16 @@
                 <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60 space-y-1">
                     <div class="text-[10px] text-slate-400 uppercase font-semibold flex items-center justify-between">
                         <span>Ketahanan Uang Ready Cash</span>
-                        <span class="text-[9px] text-emerald-400 font-bold">Kas: Rp {{ number_format($sisaKas) }}</span>
+                        <span class="text-[9px] text-emerald-400 font-bold">Kas: Rp
+                            {{ number_format($sisaKas) }}</span>
                     </div>
                     <div class="text-base font-black text-emerald-400">
-                        <span x-show="mode === 'real'">{{ $runwayKasRealDays }} Hari <span class="text-xs font-normal text-slate-300">(± {{ number_format($runwayKasRealDays / 6, 1) }} mg)</span></span>
-                        <span x-show="mode === 'full'">{{ $runwayKasFullDays }} Hari <span class="text-xs font-normal text-slate-300">(± {{ number_format($runwayKasFullDays / 6, 1) }} mg)</span></span>
+                        <span x-show="mode === 'real'">{{ $runwayKasRealDays }} Hari <span
+                                class="text-xs font-normal text-slate-300">(±
+                                {{ number_format($runwayKasRealDays / 6, 1) }} mg)</span></span>
+                        <span x-show="mode === 'full'">{{ $runwayKasFullDays }} Hari <span
+                                class="text-xs font-normal text-slate-300">(±
+                                {{ number_format($runwayKasFullDays / 6, 1) }} mg)</span></span>
                     </div>
                     <div class="text-[10px] text-slate-400">
                         {{ $sisaKas > 0 ? 'Sisa kas tangan cukup untuk membayar upah tim aktif' : '⚠️ Uang kas tangan habis / minus' }}
@@ -320,11 +364,16 @@
                 <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60 space-y-1">
                     <div class="text-[10px] text-slate-400 uppercase font-semibold flex items-center justify-between">
                         <span>Ketahanan Plafon Budget Jasa</span>
-                        <span class="text-[9px] text-blue-400 font-bold">Sisa: Rp {{ number_format($sisaBudgetJasa) }}</span>
+                        <span class="text-[9px] text-blue-400 font-bold">Sisa: Rp
+                            {{ number_format($sisaBudgetJasa) }}</span>
                     </div>
                     <div class="text-base font-black text-blue-400">
-                        <span x-show="mode === 'real'">{{ $runwayBudgetRealDays }} Hari <span class="text-xs font-normal text-slate-300">(± {{ number_format($runwayBudgetRealDays / 6, 1) }} mg)</span></span>
-                        <span x-show="mode === 'full'">{{ $runwayBudgetFullDays }} Hari <span class="text-xs font-normal text-slate-300">(± {{ number_format($runwayBudgetFullDays / 6, 1) }} mg)</span></span>
+                        <span x-show="mode === 'real'">{{ $runwayBudgetRealDays }} Hari <span
+                                class="text-xs font-normal text-slate-300">(±
+                                {{ number_format($runwayBudgetRealDays / 6, 1) }} mg)</span></span>
+                        <span x-show="mode === 'full'">{{ $runwayBudgetFullDays }} Hari <span
+                                class="text-xs font-normal text-slate-300">(±
+                                {{ number_format($runwayBudgetFullDays / 6, 1) }} mg)</span></span>
                     </div>
                     <div class="text-[10px] text-slate-400">
                         {{ $sisaBudgetJasa > 0 ? 'Sisa anggaran jasa cukup sebelum batas budget habis' : '⚠️ Plafon anggaran jasa sudah terpakai habis' }}
@@ -337,42 +386,51 @@
                 <button type="button" @click="openSim = !openSim"
                     class="text-[11px] font-semibold text-indigo-300 hover:text-white flex items-center gap-1.5 transition-all">
                     <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
-                    <span x-text="openSim ? 'Sembunyikan Kalkulator Simulasi Interaktif ▲' : 'Buka Kalkulator Simulasi Interaktif (Uji Coba Variabel) ▼'"></span>
+                    <span
+                        x-text="openSim ? 'Sembunyikan Kalkulator Simulasi Interaktif ▲' : 'Buka Kalkulator Simulasi Interaktif (Uji Coba Variabel) ▼'"></span>
                 </button>
 
-                <div x-show="openSim" x-collapse class="mt-3 bg-slate-800/90 p-4 rounded-xl border border-slate-700 space-y-3">
+                <div x-show="openSim" x-collapse
+                    class="mt-3 bg-slate-800/90 p-4 rounded-xl border border-slate-700 space-y-3">
                     <div class="text-xs font-bold text-white flex items-center gap-1.5">
                         <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
                         Kalkulator Simulasi Variabel Tim
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div>
-                            <label class="block text-[11px] font-medium text-slate-300 mb-1">Jumlah Pekerja Aktif:</label>
+                            <label class="block text-[11px] font-medium text-slate-300 mb-1">Jumlah Pekerja
+                                Aktif:</label>
                             <input type="number" x-model.number="simWorkers" min="1" max="100"
                                 class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs text-white font-bold focus:outline-none focus:border-indigo-500">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-medium text-slate-300 mb-1">Rata-rata Upah Pekerja (Rp/hari):</label>
+                            <label class="block text-[11px] font-medium text-slate-300 mb-1">Rata-rata Upah Pekerja
+                                (Rp/hari):</label>
                             <input type="number" x-model.number="simAvgRate" step="10000" min="10000"
                                 class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs text-indigo-300 font-bold focus:outline-none focus:border-indigo-500">
                         </div>
                     </div>
-                    <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div
+                        class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                         <div>
                             <span class="text-[10px] text-slate-400 block">Proyeksi Beban Upah Tim:</span>
-                            <strong class="text-indigo-300">Rp <span x-text="(simDailyBurn).toLocaleString('id-ID')"></span> / hari</strong>
-                            <span class="text-[10px] text-slate-400 ml-1">(Rp <span x-text="(simDailyBurn * 6).toLocaleString('id-ID')"></span> / minggu)</span>
+                            <strong class="text-indigo-300">Rp <span
+                                    x-text="(simDailyBurn).toLocaleString('id-ID')"></span> / hari</strong>
+                            <span class="text-[10px] text-slate-400 ml-1">(Rp <span
+                                    x-text="(simDailyBurn * 6).toLocaleString('id-ID')"></span> / minggu)</span>
                         </div>
                         <div class="flex items-center gap-4 text-xs">
                             <div>
                                 <span class="text-[10px] text-slate-400 block">Runway Ready Cash:</span>
                                 <strong class="text-emerald-400"><span x-text="simKasDays"></span> Hari</strong>
-                                <span class="text-[10px] text-slate-400">(± <span x-text="(simKasDays / 6).toFixed(1)"></span> mg)</span>
+                                <span class="text-[10px] text-slate-400">(± <span
+                                        x-text="(simKasDays / 6).toFixed(1)"></span> mg)</span>
                             </div>
                             <div>
                                 <span class="text-[10px] text-slate-400 block">Runway Budget Jasa:</span>
                                 <strong class="text-blue-400"><span x-text="simBudgetDays"></span> Hari</strong>
-                                <span class="text-[10px] text-slate-400">(± <span x-text="(simBudgetDays / 6).toFixed(1)"></span> mg)</span>
+                                <span class="text-[10px] text-slate-400">(± <span
+                                        x-text="(simBudgetDays / 6).toFixed(1)"></span> mg)</span>
                             </div>
                         </div>
                     </div>

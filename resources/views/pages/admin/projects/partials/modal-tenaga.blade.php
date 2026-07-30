@@ -22,10 +22,12 @@
         {{-- Sub-tab selector inside modal --}}
         <div class="px-6 pt-3 flex border-b border-slate-100 gap-4 text-xs font-semibold">
             <button type="button" @click="workerModalTab='existing'"
-                :class="workerModalTab === 'existing' ? 'text-primary-600 border-b-2 border-primary-600 pb-2' : 'text-slate-400 pb-2'">Pilih
+                :class="workerModalTab === 'existing' ? 'text-primary-600 border-b-2 border-primary-600 pb-2' :
+                    'text-slate-400 pb-2'">Pilih
                 Dari Master</button>
             <button type="button" @click="workerModalTab='new'"
-                :class="workerModalTab === 'new' ? 'text-primary-600 border-b-2 border-primary-600 pb-2' : 'text-slate-400 pb-2'">+
+                :class="workerModalTab === 'new' ? 'text-primary-600 border-b-2 border-primary-600 pb-2' :
+                    'text-slate-400 pb-2'">+
                 Buat Pekerja Baru</button>
         </div>
 
@@ -54,17 +56,19 @@
                         *</label>
                     <input type="text" name="new_worker_name"
                         class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500"
-                        placeholder="Nama tukang / laden">
+                        placeholder="Nama">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1.5">Jabatan *</label>
                         <select name="jabatan"
                             class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white">
+                            <option value="mandor">Mandor</option>
                             <option value="tukang">Tukang</option>
                             <option value="kepala_tukang">Kepala Tukang</option>
-                            <option value="laden">Laden</option>
-                            <option value="lainnya">Lainnya</option>
+                            <option value="kenek">Kenek</option>
+                            <option value="finance">Finance</option>
+                            <option value="lainnya">lainnya</option>
                         </select>
                     </div>
                     <div>
