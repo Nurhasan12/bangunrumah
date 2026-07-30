@@ -4,7 +4,7 @@
 @endphp
 
 {{-- Modal: Assign Pekerja ke Proyek --}}
-<div x-data="{ open: false, tab: 'existing' }" x-show="open" @open-modal.window="if ($event.detail === 'add-worker-proj') open = true"
+<div x-data="{ open: false, workerModalTab: 'existing' }" x-show="open" @open-modal.window="if ($event.detail === 'add-worker-proj') open = true"
     @close-modal.window="open = false" @keydown.escape.window="open = false"
     class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" x-cloak>
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-200" @click.stop>
@@ -21,18 +21,18 @@
 
         {{-- Sub-tab selector inside modal --}}
         <div class="px-6 pt-3 flex border-b border-slate-100 gap-4 text-xs font-semibold">
-            <button type="button" @click="tab='existing'"
-                :class="tab === 'existing' ? 'text-primary-600 border-b-2 border-primary-600 pb-2' : 'text-slate-400 pb-2'">Pilih
+            <button type="button" @click="workerModalTab='existing'"
+                :class="workerModalTab === 'existing' ? 'text-primary-600 border-b-2 border-primary-600 pb-2' : 'text-slate-400 pb-2'">Pilih
                 Dari Master</button>
-            <button type="button" @click="tab='new'"
-                :class="tab === 'new' ? 'text-primary-600 border-b-2 border-primary-600 pb-2' : 'text-slate-400 pb-2'">+
+            <button type="button" @click="workerModalTab='new'"
+                :class="workerModalTab === 'new' ? 'text-primary-600 border-b-2 border-primary-600 pb-2' : 'text-slate-400 pb-2'">+
                 Buat Pekerja Baru</button>
         </div>
 
         <form action="{{ route('admin.projects.workers.add', $project) }}" method="POST" class="p-6 space-y-4">
             @csrf
 
-            <div x-show="tab==='existing'" class="space-y-4">
+            <div x-show="workerModalTab==='existing'" class="space-y-4">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Pilih Pekerja *</label>
                     <select name="worker_id"
@@ -48,7 +48,7 @@
                 </div>
             </div>
 
-            <div x-show="tab==='new'" class="space-y-4">
+            <div x-show="workerModalTab==='new'" class="space-y-4">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Lengkap Pekerja Baru
                         *</label>

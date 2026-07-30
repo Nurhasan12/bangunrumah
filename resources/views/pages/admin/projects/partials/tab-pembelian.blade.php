@@ -1,5 +1,5 @@
 {{-- ══════════════════════ TAB CATATAN PEMBELIAN BAHAN ══════════════════════ --}}
-<div x-show="tab==='pembelian'" x-data="{ subtab: 'pencatatan', selectedCategory: 'all' }" class="space-y-5">
+<div x-show="tab==='pembelian'" x-cloak x-data="{ subtab: 'pencatatan', selectedCategory: 'all' }" class="space-y-5">
     @php
         $purchases = $project->materialPurchases()->with(['category', 'allocations.material'])->latest('purchase_date')->get();
         $totalPembelian = $purchases->sum('total_price');

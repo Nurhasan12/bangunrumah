@@ -205,7 +205,7 @@
         {{-- Signatures --}}
         <div class="page-break-avoid pt-8 border-t-2 border-slate-200 grid grid-cols-2 gap-8 text-center text-xs">
             <div>
-                <p class="text-slate-400 font-semibold mb-16">Penerima Dana (Mandor / Kontraktor):</p>
+                <p class="text-slate-400 font-semibold mb-16">Penerima Dana (Mandor / Tim Pelaksana):</p>
                 <div class="border-t border-slate-400 pt-1.5 font-bold text-slate-900">( ______________________ )</div>
                 <p class="text-[10px] text-slate-400">Tim Pelaksana Proyek</p>
             </div>

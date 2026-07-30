@@ -1,5 +1,5 @@
 {{-- ══════════════════════ TAB KASBON ══════════════════════ --}}
-<div x-show="tab==='kasbon'" class="space-y-5">
+<div x-show="tab==='kasbon'" x-cloak class="space-y-5">
     @php
         $kasbons = $project->kasbons()->with(['worker', 'payments.payroll'])->latest('date')->get();
         $kasbonAktif = $kasbons->filter(fn($k) => $k->sisaKasbon() > 0);

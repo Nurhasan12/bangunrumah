@@ -1,5 +1,5 @@
 {{-- ══════════════════════ TAB PENCAIRAN DANA & PRIVE MANDOR ══════════════════════ --}}
-<div x-show="tab==='pencairan'" class="space-y-6">
+<div x-show="tab==='pencairan'" x-cloak class="space-y-6">
     @php
         $disbursements = $project->disbursements()->with(['workCategory', 'createdBy'])->latest('disbursement_date')->get();
         $mandorWithdrawals = $project->mandorWithdrawals()->with('recordedBy')->latest('date')->get();
@@ -179,7 +179,7 @@
             <div>
                 <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
                     <i data-lucide="coins" class="w-4.5 h-4.5 text-purple-600"></i>
-                    Penarikan Profit Mandor / Kontraktor (Prive)
+                    Penarikan Profit Mandor (Prive)
                 </h3>
                 <p class="text-xs text-slate-500 mt-0.5">
                     Pencatatan penarikan dana keuntungan mandor di tengah jalan dari pilihan <strong>Duit Jasa</strong> atau <strong>Duit Bahan</strong>.

@@ -1,5 +1,5 @@
 {{-- ══════════════════════ TAB PENGGAJIAN ══════════════════════ --}}
-<div x-show="tab==='payroll'" class="space-y-5">
+<div x-show="tab==='payroll'" x-cloak class="space-y-5">
     @php
         $payrolls = $project
             ->payrolls()

@@ -1,5 +1,5 @@
 {{-- ══════════════════════ TAB OVERVIEW ══════════════════════ --}}
-<div x-show="tab==='overview'" class="space-y-5 sm:space-y-6">
+<div x-show="tab==='overview'" x-cloak class="space-y-5 sm:space-y-6">
     @php
         $totalBudgetJasa = $project->totalBudgetJasa();
         $totalTerpakaiJasa = $project->totalJasaTerpakai();

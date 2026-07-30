@@ -1,5 +1,5 @@
 {{-- ══════════════════════ TAB 7: LAPORAN & EXPORT PER-TAB ══════════════════════ --}}
-<div x-show="tab==='laporan'" class="space-y-6">
+<div x-show="tab==='laporan'" x-cloak class="space-y-6">
 
     {{-- Banner Header Pusat Laporan Brand Green --}}
     <div class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-slate-900 text-white rounded-3xl p-6 shadow-md border border-emerald-700/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">

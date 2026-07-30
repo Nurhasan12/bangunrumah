@@ -216,7 +216,7 @@
         {{-- Official Signatures --}}
         <div class="page-break-avoid pt-8 border-t-2 border-slate-200 grid grid-cols-2 gap-8 text-center text-xs">
             <div>
-                <p class="text-slate-400 font-semibold mb-16">Dibuat & Diserahkan Oleh (Kontraktor / Mandor):</p>
+                <p class="text-slate-400 font-semibold mb-16">Dibuat & Diserahkan Oleh (Mandor / Penanggung Jawab):</p>
                 <div class="border-t border-slate-400 pt-1.5 font-bold text-slate-900">
                     {{ auth()->user()->name ?? 'Penanggung Jawab Proyek' }}
                 </div>

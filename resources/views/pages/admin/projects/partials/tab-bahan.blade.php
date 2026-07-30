@@ -1,5 +1,5 @@
 {{-- ══════════════════════ TAB DETAIL BAHAN ══════════════════════ --}}
-<div x-show="tab==='bahan'" class="space-y-6">
+<div x-show="tab==='bahan'" x-cloak class="space-y-6">
     @php
         $floorsList = ['lantai_1' => 'Lantai 1', 'lantai_2' => 'Lantai 2', 'umum' => 'Umum / Finishing'];
         $allMaterials = $project->workCategories->flatMap->materials;

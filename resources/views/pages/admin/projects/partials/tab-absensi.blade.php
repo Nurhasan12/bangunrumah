@@ -1,5 +1,5 @@
 {{-- ══════════════════════ TAB ABSENSI MINGGUAN (7 HARI: MINGGU -> SABTU) ══════════════════════ --}}
-<div x-show="tab==='absensi'" class="space-y-5">
+<div x-show="tab==='absensi'" x-cloak class="space-y-5">
     @php
         $assignedWorkers = $project->projectWorkers->where('is_active', true);
         $initialAtts = [];

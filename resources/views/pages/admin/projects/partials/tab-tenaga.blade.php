@@ -1,5 +1,5 @@
 {{-- ══════════════════════ TAB TENAGA KERJA ══════════════════════ --}}
-<div x-show="tab==='tenaga'" class="space-y-5">
+<div x-show="tab==='tenaga'" x-cloak class="space-y-5">
     @php
         $projectWorkers = $project->projectWorkers()->with('worker.histories')->get();
         $activeWorkersCount = $projectWorkers->where('is_active', true)->count();
