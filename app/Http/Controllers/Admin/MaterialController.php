@@ -13,15 +13,19 @@ class MaterialController extends Controller
     {
         $v = $request->validate([
             'category_id'      => 'required|exists:work_categories,id',
+            'work_item_id'     => 'nullable|exists:work_items,id',
             'name'             => 'required|string|max:255',
             'unit'             => 'required|string|max:30',
             'volume'           => 'required|numeric|min:0',
             'unit_price'       => 'required|integer|min:0',
+            'profit_per_unit'  => 'nullable|integer|min:0',
             'status_pembelian' => 'required|in:belum_beli,sebagian,lengkap',
             'bahan_terpakai'   => 'nullable|numeric|min:0',
             'catatan'          => 'nullable|string',
         ]);
-        $v['bahan_terpakai'] = $v['bahan_terpakai'] ?? 0;
+        $v['bahan_terpakai']  = $v['bahan_terpakai'] ?? 0;
+        $v['profit_per_unit'] = $v['profit_per_unit'] ?? 0;
+        $v['work_item_id']    = $v['work_item_id'] ?: null;
 
         Material::create($v);
 
@@ -32,17 +36,21 @@ class MaterialController extends Controller
     {
         $v = $request->validate([
             'category_id'      => 'nullable|exists:work_categories,id',
+            'work_item_id'     => 'nullable|exists:work_items,id',
             'name'             => 'required|string|max:255',
             'unit'             => 'required|string|max:30',
             'volume'           => 'required|numeric|min:0',
             'unit_price'       => 'required|integer|min:0',
+            'profit_per_unit'  => 'nullable|integer|min:0',
             'status_pembelian' => 'required|in:belum_beli,sebagian,lengkap',
             'bahan_terpakai'   => 'nullable|numeric|min:0',
             'catatan'          => 'nullable|string',
         ]);
-        $v['bahan_terpakai'] = $v['bahan_terpakai'] ?? 0;
+        $v['bahan_terpakai']  = $v['bahan_terpakai'] ?? 0;
+        $v['profit_per_unit'] = $v['profit_per_unit'] ?? 0;
+        $v['work_item_id']    = $v['work_item_id'] ?: null;
 
-        $material->update(array_filter($v, fn($val) => !is_null($val)));
+        $material->update($v);
 
         return back()->with('success', 'Bahan berhasil diperbarui!');
     }

@@ -16,6 +16,8 @@ return new class extends Migration
             $table->bigInteger('unit_price')->default(0);
             $table->decimal('quantity', 10, 2)->default(1);
             $table->bigInteger('total_price')->default(0);
+            $table->string('satuan')->default('pcs');
+            $table->string('toko')->nullable();
             $table->text('purpose')->nullable(); // Keperluan / catatan
             $table->enum('allocation_mode', ['otomatis', 'manual'])->default('otomatis');
             $table->foreignId('created_by')->nullable()->constrained('users')->onDelete('set null');

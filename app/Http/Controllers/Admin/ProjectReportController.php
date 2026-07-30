@@ -83,16 +83,35 @@ class ProjectReportController extends Controller
     public function pdfBelanja(Project $project)
     {
         $purchases = $project->materialPurchases()
-            ->with(['category', 'purchaseItems'])
+            ->with(['category', 'allocations.material'])
             ->latest('purchase_date')
             ->get();
 
-        $totalBelanja = $purchases->sum('total_price');
-        $lunasCount = $purchases->where('payment_status', 'lunas')->count();
-        $hutangCount = $purchases->where('payment_status', '!=', 'lunas')->count();
+        $totalBelanjaWithProfit = $purchases->sum(fn($p) => $p->grossTotal());
+        $totalBelanjaNormal = $purchases->sum('total_price');
+        $totalProfitBelanja = $purchases->sum(fn($p) => $p->totalProfit());
 
         return view('pages.admin.projects.reports.belanja', compact(
-            'project', 'purchases', 'totalBelanja', 'lunasCount', 'hutangCount'
+            'project', 'purchases', 'totalBelanjaWithProfit', 'totalBelanjaNormal', 'totalProfitBelanja'
+        ));
+    }
+
+    /**
+     * Laporan 8: Audit Perbandingan Harga Asli vs Profit Belanja Material
+     */
+    public function pdfProfitMargin(Project $project)
+    {
+        $purchases = $project->materialPurchases()
+            ->with(['category', 'allocations.material'])
+            ->latest('purchase_date')
+            ->get();
+
+        $totalNormal = $purchases->sum('total_price');
+        $totalWithProfit = $purchases->sum(fn($p) => $p->grossTotal());
+        $totalProfit = $purchases->sum(fn($p) => $p->totalProfit());
+
+        return view('pages.admin.projects.reports.profit-margin', compact(
+            'project', 'purchases', 'totalNormal', 'totalWithProfit', 'totalProfit'
         ));
     }
 

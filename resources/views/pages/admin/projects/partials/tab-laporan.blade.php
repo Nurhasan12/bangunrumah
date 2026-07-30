@@ -146,7 +146,7 @@
                 <div>
                     <h3 class="font-extrabold text-slate-900 text-base">4. Laporan Catatan Belanja</h3>
                     <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                        Log transaksi pembelian material ke toko/supplier, nomor nota, dan status pelunasan pembayaran.
+                        Log transaksi pengeluaran belanja material ke toko/supplier, rincian item, & alokasi pemotongan anggaran proyek.
                     </p>
                 </div>
                 <div class="pt-2 border-t border-slate-100 space-y-1.5 text-xs">
@@ -155,8 +155,8 @@
                         <strong class="text-slate-900">{{ $project->materialPurchases()->count() }} Nota</strong>
                     </div>
                     <div class="flex justify-between text-slate-600">
-                        <span>Total Nilai Belanja:</span>
-                        <strong class="text-emerald-600">Rp {{ number_format($project->materialPurchases()->sum('total_price')) }}</strong>
+                        <span>Total Real Belanja (+Profit):</span>
+                        <strong class="text-emerald-700 font-black">Rp {{ number_format($project->materialPurchases->sum(fn($p) => $p->grossTotal())) }}</strong>
                     </div>
                 </div>
             </div>
@@ -272,6 +272,42 @@
                 <a href="{{ route('admin.projects.reports.evaluasi', $project) }}" target="_blank"
                     class="w-full inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs py-2.5 rounded-xl transition-all shadow-md">
                     <i data-lucide="file-text" class="w-4 h-4"></i> Cetak / Unduh PDF Evaluasi
+                </a>
+            </div>
+        </div>
+
+        {{-- Card 8: PDF Perbandingan Harga Asli vs Margin Profit --}}
+        <div class="bg-gradient-to-br from-purple-950 via-indigo-950 to-slate-900 rounded-3xl border border-purple-700/60 p-6 shadow-md hover:shadow-xl transition-all flex flex-col justify-between group text-white">
+            <div class="space-y-3">
+                <div class="flex justify-between items-start">
+                    <div class="w-12 h-12 rounded-2xl bg-purple-500/20 text-purple-300 border border-purple-400/30 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <i data-lucide="coins" class="w-6 h-6 text-purple-300"></i>
+                    </div>
+                    <span class="text-[10px] font-extrabold text-purple-300 bg-purple-500/20 px-2.5 py-1 rounded-full border border-purple-400/30 uppercase">
+                        Confidential Audit
+                    </span>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-white text-base">8. Laporan Audit Perbandingan Harga Asli vs Profit</h3>
+                    <p class="text-[11px] text-purple-200/80 mt-1 leading-relaxed">
+                        Laporan internal komparatif perbandingan harga beli normal (asli) vs harga tagihan (+margin profit), serta total akumulasi keuntungan kas owner.
+                    </p>
+                </div>
+                <div class="pt-2 border-t border-purple-800/80 space-y-1.5 text-xs text-purple-100/90">
+                    <div class="flex justify-between">
+                        <span>Harga Beli Normal:</span>
+                        <strong class="text-slate-300">Rp {{ number_format($project->materialPurchases->sum('total_price')) }}</strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Total Profit Kas Internal:</span>
+                        <strong class="text-purple-300 font-extrabold">Rp {{ number_format($project->materialPurchases->sum(fn($p) => $p->totalProfit())) }}</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 pt-4 border-t border-purple-800/80">
+                <a href="{{ route('admin.projects.reports.profit-margin', $project) }}" target="_blank"
+                    class="w-full inline-flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs py-2.5 rounded-xl transition-all shadow-md">
+                    <i data-lucide="file-text" class="w-4 h-4"></i> Cetak / Unduh PDF Audit Profit
                 </a>
             </div>
         </div>

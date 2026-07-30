@@ -136,7 +136,7 @@ class Project extends Model
 
     public function totalPengeluaranReal(): int
     {
-        $bahan = (int) $this->materialPurchases()->sum('total_price');
+        $bahan = (int) $this->materialPurchases->sum(fn($p) => $p->grossTotal());
         $payroll = (int) PayrollDetail::whereHas('payroll', fn($q) => $q->where('project_id', $this->id))
             ->where('status', 'dibayar')
             ->sum('net_amount');
@@ -193,7 +193,7 @@ class Project extends Model
     /** Total bahan terpakai / pengeluaran bahan (dalam Rp) */
     public function totalBahanTerpakai(): int
     {
-        $fromPurchases = (int) $this->materialPurchases()->sum('total_price');
+        $fromPurchases = (int) $this->materialPurchases->sum(fn($p) => $p->grossTotal());
         $fromMaterials = (int) $this->workCategories()
             ->with('materials')
             ->get()

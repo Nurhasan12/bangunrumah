@@ -16,19 +16,39 @@ class MaterialPurchase extends Model
         'item_name',
         'purchase_date',
         'unit_price',
+        'profit_per_unit',
         'quantity',
         'total_price',
+        'total_price_with_profit',
+        'satuan',
+        'toko',
         'purpose',
         'allocation_mode',
         'created_by',
     ];
 
     protected $casts = [
-        'purchase_date' => 'date',
-        'unit_price'    => 'integer',
-        'quantity'      => 'decimal:2',
-        'total_price'   => 'integer',
+        'purchase_date'           => 'date',
+        'unit_price'              => 'integer',
+        'profit_per_unit'         => 'integer',
+        'quantity'                => 'decimal:2',
+        'total_price'             => 'integer',
+        'total_price_with_profit' => 'integer',
     ];
+
+    public function grossTotal(): int
+    {
+        return $this->total_price_with_profit > 0 ? $this->total_price_with_profit : $this->total_price;
+    }
+
+    public function totalProfit(): int
+    {
+        if ($this->total_price_with_profit > 0 && $this->total_price_with_profit >= $this->total_price) {
+            return $this->total_price_with_profit - $this->total_price;
+        }
+
+        return (int) ($this->quantity * ($this->profit_per_unit ?? 0));
+    }
 
     public function project()
     {

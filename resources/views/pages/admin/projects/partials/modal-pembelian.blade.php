@@ -1,4 +1,14 @@
 {{-- ══════════════════════ MODALS: PEMBELIAN BAHAN & MATERIAL ══════════════════════ --}}
+@php
+    $projectMaterialsList = $project->workCategories->flatMap(function($cat) {
+        return $cat->materials->map(function($m) {
+            return [
+                'id' => (int) $m->id,
+                'sisa' => (int) max(0, $m->sisaDana()),
+            ];
+        });
+    })->values()->toArray();
+@endphp
 
 {{-- Modal: Catat Pembelian Bahan --}}
 <div x-data="{
@@ -8,6 +18,7 @@
     purchaseCategoryId: '',
     purpose: '',
     unitPrice: 0,
+    profitPerUnit: 0,
     quantity: 1,
     unit: 'sak',
     supplier: '',
@@ -15,30 +26,35 @@
     get totalPrice() {
         return (parseFloat(this.unitPrice) || 0) * (parseFloat(this.quantity) || 0);
     },
+    get totalProfit() {
+        return (parseFloat(this.profitPerUnit) || 0) * (parseFloat(this.quantity) || 0);
+    },
+    get totalPriceWithProfit() {
+        return this.totalPrice + this.totalProfit;
+    },
     get totalAllocated() {
         return Object.values(this.allocations).reduce((sum, v) => sum + (parseInt(v) || 0), 0);
     },
     get sisaAlokasi() {
-        return this.totalPrice - this.totalAllocated;
+        return this.totalPriceWithProfit - this.totalAllocated;
     },
     fmt(n) {
         return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
     },
     autoPlot() {
-        let rem = this.totalPrice;
+        let rem = this.totalPriceWithProfit;
         let newAlloc = {};
-        @foreach($project->workCategories as $cat)
-        @foreach($cat->materials as $m)
-        if (rem > 0) {
-            let avail = {{ max(0, $m->sisaDana()) }};
-            let alloc = Math.min(rem, avail);
-            newAlloc[{{ $m->id }}] = alloc;
-            rem -= alloc;
-        } else {
-            newAlloc[{{ $m->id }}] = 0;
+        let materials = {{ Js::from($projectMaterialsList) }};
+        for (let i = 0; i < materials.length; i++) {
+            let m = materials[i];
+            if (rem > 0) {
+                let alloc = Math.min(rem, m.sisa);
+                newAlloc[m.id] = alloc;
+                rem -= alloc;
+            } else {
+                newAlloc[m.id] = 0;
+            }
         }
-        @endforeach
-        @endforeach
         this.allocations = newAlloc;
     },
     resetAllocations() {
@@ -60,8 +76,8 @@
                     Catat Transaksi Pembelian Bahan
                 </h3>
                 <p class="text-xs text-slate-500 mt-0.5">
-                    Total Pengeluaran: <strong class="text-emerald-700 font-extrabold"
-                        x-text="fmt(totalPrice)"></strong>
+                    Total Real Tagihan (+Profit): <strong class="text-emerald-700 font-extrabold"
+                        x-text="fmt(totalPriceWithProfit)"></strong>
                 </p>
             </div>
             <button @click="open = false" type="button"
@@ -112,34 +128,67 @@
 
                 <div class="grid grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Satuan (Rp) *</label>
-                        <input type="number" name="unit_price" x-model.number="unitPrice" @input="autoPlot()"
-                            required min="0" placeholder="75000"
-                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Satuan Beli (Rp) *</label>
+                        <input type="number" name="unit_price" x-model.number="unitPrice" @input="autoPlot()" required
+                            min="0" placeholder="75000"
+                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 font-bold">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah / Qty *</label>
                         <input type="number" name="quantity" x-model.number="quantity" @input="autoPlot()" required
                             min="0.01" step="0.01" value="1"
-                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500">
+                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 font-bold">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Total Harga (Rp)</label>
-                        <div class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-emerald-700"
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Total Harga Normal (Rp)</label>
+                        <div class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700"
                             x-text="fmt(totalPrice)"></div>
+                    </div>
+                </div>
+
+                {{-- Profit Margin per Satuan (Opsional) --}}
+                <div class="p-3 bg-purple-50/60 rounded-xl border border-purple-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-bold text-purple-900">Profit / Margin per Satuan
+                            (Opsional)</label>
+                        <span
+                            class="text-[10px] text-purple-600 bg-purple-100 px-2 py-0.5 rounded-md font-semibold">Internal
+                            Owner</span>
+                    </div>
+                    <input type="number" name="profit_per_unit" x-model.number="profitPerUnit" @input="autoPlot()"
+                        min="0" placeholder="0 (cth: 1000 per sak)"
+                        class="w-full rounded-lg border border-purple-200 px-3 py-2 text-xs font-bold text-purple-900 focus:ring-2 focus:ring-purple-500 bg-white">
+                    <div class="flex items-center justify-between text-[11px] font-semibold text-purple-700 pt-1"
+                        x-show="profitPerUnit > 0">
+                        <span>Estimasi Total Profit Transaksi Ini:</span>
+                        <strong class="text-purple-900 font-black" x-text="fmt(totalProfit)"></strong>
+                    </div>
+                </div>
+
+                {{-- Total Real Tagihan (+ Profit) Card --}}
+                <div
+                    class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-emerald-900 uppercase block">Total Harga + Profit (Yang
+                            Digunakan)</span>
+                        <span class="text-[10px] text-emerald-700">Dicatat & dipotong dari anggaran proyek</span>
+                    </div>
+                    <div class="text-right">
+                        <strong class="text-sm font-black text-emerald-900" x-text="fmt(totalPriceWithProfit)"></strong>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Satuan *</label>
-                        <input type="text" name="unit" x-model="unit" required placeholder="sak, m3, btg"
+                        <input type="text" name="satuan" x-model="unit" required placeholder="sak, m3, btg"
                             class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Toko / Supplier
                             (Opsional)</label>
-                        <input type="text" name="supplier" x-model="supplier" placeholder="Contoh: TB Bangun Jaya"
+                        <input type="text" name="toko" x-model="supplier"
+                            placeholder="Contoh: TB Bangun Jaya"
                             class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500">
                     </div>
                 </div>
@@ -294,6 +343,7 @@
     purchaseDate: '',
     purpose: '',
     unitPrice: 0,
+    profitPerUnit: 0,
     quantity: 1,
     unit: 'sak',
     supplier: '',
@@ -301,30 +351,35 @@
     get totalPrice() {
         return (parseFloat(this.unitPrice) || 0) * (parseFloat(this.quantity) || 0);
     },
+    get totalProfit() {
+        return (parseFloat(this.profitPerUnit) || 0) * (parseFloat(this.quantity) || 0);
+    },
+    get totalPriceWithProfit() {
+        return this.totalPrice + this.totalProfit;
+    },
     get totalAllocated() {
         return Object.values(this.allocations).reduce((sum, v) => sum + (parseInt(v) || 0), 0);
     },
     get sisaAlokasi() {
-        return this.totalPrice - this.totalAllocated;
+        return this.totalPriceWithProfit - this.totalAllocated;
     },
     fmt(n) {
         return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
     },
     autoPlot() {
-        let rem = this.totalPrice;
+        let rem = this.totalPriceWithProfit;
         let newAlloc = {};
-        @foreach($project->workCategories as $cat)
-        @foreach($cat->materials as $m)
-        if (rem > 0) {
-            let avail = {{ max(0, $m->sisaDana()) }};
-            let alloc = Math.min(rem, avail);
-            newAlloc[{{ $m->id }}] = alloc;
-            rem -= alloc;
-        } else {
-            newAlloc[{{ $m->id }}] = 0;
+        let materials = {{ Js::from($projectMaterialsList) }};
+        for (let i = 0; i < materials.length; i++) {
+            let m = materials[i];
+            if (rem > 0) {
+                let alloc = Math.min(rem, m.sisa);
+                newAlloc[m.id] = alloc;
+                rem -= alloc;
+            } else {
+                newAlloc[m.id] = 0;
+            }
         }
-        @endforeach
-        @endforeach
         this.allocations = newAlloc;
     },
     resetAllocations() {
@@ -339,9 +394,10 @@
         purchaseDate = $event.detail.purchase_date;
         purpose = $event.detail.purpose;
         unitPrice = $event.detail.unit_price;
+        profitPerUnit = $event.detail.profit_per_unit || 0;
         quantity = $event.detail.quantity;
-        unit = $event.detail.unit;
-        supplier = $event.detail.supplier;
+        unit = $event.detail.satuan || $event.detail.unit || '';
+        supplier = $event.detail.toko || $event.detail.supplier || '';
         open = true;
     "
     @close-modal.window="open = false" @keydown.escape.window="open = false"
@@ -358,8 +414,8 @@
                     Edit Transaksi Pembelian Bahan
                 </h3>
                 <p class="text-xs text-slate-500 mt-0.5">
-                    Total Pengeluaran: <strong class="text-amber-800 font-extrabold"
-                        x-text="fmt(totalPrice)"></strong>
+                    Total Real Tagihan (+Profit): <strong class="text-amber-800 font-extrabold"
+                        x-text="fmt(totalPriceWithProfit)"></strong>
                 </p>
             </div>
             <button @click="open = false" type="button"
@@ -380,7 +436,7 @@
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Bahan yang Dibeli
                             *</label>
                         <input type="text" name="item_name" x-model="itemName" required
-                            class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-amber-400">
+                            class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-amber-400 font-bold">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori Pembelian *</label>
@@ -409,33 +465,64 @@
 
                 <div class="grid grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Satuan (Rp) *</label>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Satuan Beli (Rp) *</label>
                         <input type="number" name="unit_price" x-model.number="unitPrice" @input="autoPlot()"
                             required min="0"
-                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-amber-400">
+                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-amber-400 font-bold">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah / Qty *</label>
                         <input type="number" name="quantity" x-model.number="quantity" @input="autoPlot()" required
                             min="0.01" step="0.01"
-                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-amber-400">
+                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-amber-400 font-bold">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Total Harga (Rp)</label>
-                        <div class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-amber-700"
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Total Harga Normal (Rp)</label>
+                        <div class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700"
                             x-text="fmt(totalPrice)"></div>
+                    </div>
+                </div>
+
+                {{-- Profit Margin per Satuan (Opsional) --}}
+                <div class="p-3 bg-purple-50/60 rounded-xl border border-purple-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-bold text-purple-900">Profit / Margin per Satuan
+                            (Opsional)</label>
+                        <span
+                            class="text-[10px] text-purple-600 bg-purple-100 px-2 py-0.5 rounded-md font-semibold">Internal
+                            Owner</span>
+                    </div>
+                    <input type="number" name="profit_per_unit" x-model.number="profitPerUnit" @input="autoPlot()"
+                        min="0" placeholder="0 (cth: 1000 per sak)"
+                        class="w-full rounded-lg border border-purple-200 px-3 py-2 text-xs font-bold text-purple-900 focus:ring-2 focus:ring-purple-500 bg-white">
+                    <div class="flex items-center justify-between text-[11px] font-semibold text-purple-700 pt-1"
+                        x-show="profitPerUnit > 0">
+                        <span>Estimasi Total Profit Transaksi Ini:</span>
+                        <strong class="text-purple-900 font-black" x-text="fmt(totalProfit)"></strong>
+                    </div>
+                </div>
+
+                {{-- Total Real Tagihan (+ Profit) Card --}}
+                <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-amber-900 uppercase block">Total Harga + Profit (Yang
+                            Digunakan)</span>
+                        <span class="text-[10px] text-amber-700">Dicatat & dipotong dari anggaran proyek</span>
+                    </div>
+                    <div class="text-right">
+                        <strong class="text-sm font-black text-amber-900" x-text="fmt(totalPriceWithProfit)"></strong>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Satuan *</label>
-                        <input type="text" name="unit" x-model="unit" required
+                        <input type="text" name="satuan" x-model="unit" required
                             class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-amber-400">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Toko / Supplier</label>
-                        <input type="text" name="supplier" x-model="supplier"
+                        <input type="text" name="toko" x-model="supplier"
                             class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-amber-400">
                     </div>
                 </div>
@@ -576,5 +663,117 @@
                 </div>
             </div>
         </form>
+    </div>
+</div>
+
+{{-- Modal: Rekap Audit Profit Margin Pembelian Material --}}
+<div x-data="{ open: false }" x-show="open"
+    @open-modal.window="if ($event.detail === 'manage-profit-purchases-modal') open = true"
+    @close-modal.window="open = false" @keydown.escape.window="open = false"
+    class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" x-cloak>
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl border border-slate-200 overflow-hidden max-h-[85vh] flex flex-col"
+        @click.stop>
+        <div
+            class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 text-white shrink-0">
+            <div>
+                <div
+                    class="inline-flex items-center gap-1 bg-purple-500/30 text-purple-300 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded border border-purple-400/30 mb-1">
+                    🔒 Internal Confidential
+                </div>
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i data-lucide="coins" class="w-4 h-4 text-purple-400"></i>
+                    Rekapitulasi Profit Margin Belanja Material
+                </h3>
+                <p class="text-xs text-purple-200 mt-0.5">Daftar rincian keuntungan margin per transaksi belanja bahan
+                    pada proyek {{ $project->name }}</p>
+            </div>
+            <button @click="open = false" type="button"
+                class="text-purple-300 hover:text-white p-1.5 rounded-lg hover:bg-purple-800/50 transition-all">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        @php
+            $profitablePurchases = $project->materialPurchases->filter(fn($p) => $p->profit_per_unit > 0);
+            $grandTotalProfitBelanja = $profitablePurchases->sum(fn($p) => $p->totalProfit());
+        @endphp
+
+        <div class="p-6 overflow-y-auto space-y-4 flex-1">
+            <div class="bg-purple-50 border border-purple-200 rounded-xl p-4 flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-bold text-purple-900 uppercase block">Total Akumulasi Profit Belanja
+                        Material Proyek</span>
+                    <span class="text-[10px] text-purple-700">Dihitung dari {{ $profitablePurchases->count() }}
+                        transaksi belanja yang disetting margin profit</span>
+                </div>
+                <div class="text-right">
+                    <span class="text-lg font-black text-purple-950 block">Rp
+                        {{ number_format($grandTotalProfitBelanja) }}</span>
+                </div>
+            </div>
+
+            @if ($profitablePurchases->isEmpty())
+                <div class="text-center py-10 border border-dashed border-slate-200 rounded-xl">
+                    <i data-lucide="coins" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+                    <p class="text-xs font-semibold text-slate-600">Belum ada profit margin yang diset pada catatan
+                        transaksi belanja proyek ini.</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Anda dapat mengisi field <strong>"Profit / Margin per
+                            Satuan"</strong> saat mencatat/edit transaksi belanja bahan.</p>
+                </div>
+            @else
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-xs">
+                        <thead>
+                            <tr
+                                class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 uppercase text-[10px]">
+                                <th class="text-left py-2.5 px-3">Tgl / Transaksi</th>
+                                <th class="text-left py-2.5 px-3">Kategori</th>
+                                <th class="text-center py-2.5 px-3">Qty / Jumlah</th>
+                                <th class="text-right py-2.5 px-3">Profit / Satuan</th>
+                                <th class="text-right py-2.5 px-3">Total Profit Transaksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 font-medium">
+                            @foreach ($profitablePurchases as $p)
+                                <tr class="hover:bg-purple-50/40">
+                                    <td class="py-2.5 px-3 font-bold text-slate-900">
+                                        <div>{{ $p->item_name }}</div>
+                                        <div class="text-[10px] text-slate-400 font-normal">
+                                            {{ \Carbon\Carbon::parse($p->purchase_date)->format('d M Y') }}</div>
+                                    </td>
+                                    <td class="py-2.5 px-3 text-slate-600">
+                                        {{ $p->category ? $p->category->name : 'Tanpa Kategori' }}
+                                    </td>
+                                    <td class="py-2.5 px-3 text-center text-slate-700">
+                                        {{ number_format($p->quantity, 2) }}
+                                    </td>
+                                    <td class="py-2.5 px-3 text-right font-bold text-purple-700">
+                                        Rp {{ number_format($p->profit_per_unit) }}
+                                    </td>
+                                    <td class="py-2.5 px-3 text-right font-black text-purple-950">
+                                        Rp {{ number_format($p->totalProfit()) }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                            <tr class="bg-purple-100/70 font-black text-purple-950 border-t-2 border-purple-300">
+                                <td colspan="4" class="py-3 px-3 text-right uppercase text-[11px]">
+                                    TOTAL MARGIN PROFIT BELANJA MATERIAL:
+                                </td>
+                                <td class="py-3 px-3 text-right text-sm">
+                                    Rp {{ number_format($grandTotalProfitBelanja) }}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+
+        <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+            <button type="button" @click="open = false"
+                class="px-5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-xl transition-all">
+                Tutup
+            </button>
+        </div>
     </div>
 </div>

@@ -19,26 +19,37 @@ class MaterialPurchaseController extends Controller
             'item_name'            => 'required|string|max:255',
             'purchase_date'        => 'required|date',
             'unit_price'           => 'required|integer|min:0',
+            'profit_per_unit'      => 'nullable|integer|min:0',
             'quantity'             => 'required|numeric|min:0.01',
             'purpose'              => 'nullable|string',
+            'satuan'               => 'nullable|string',
+            'toko'                 => 'nullable|string',
             'allocation_mode'      => 'required|in:otomatis,manual',
             'allocations'          => 'nullable|array',
         ]);
 
+        $profitPerUnit = (int) ($v['profit_per_unit'] ?? 0);
         $totalPrice = (int) ($v['unit_price'] * $v['quantity']);
+        $totalPriceWithProfit = (int) (($v['unit_price'] + $profitPerUnit) * $v['quantity']);
+        $satuan = $v['satuan'] ?? $request->input('unit', 'pcs');
+        $toko = $v['toko'] ?? $request->input('supplier');
 
-        DB::transaction(function () use ($project, $v, $totalPrice, $request) {
+        DB::transaction(function () use ($project, $v, $totalPrice, $totalPriceWithProfit, $profitPerUnit, $satuan, $toko, $request) {
             $purchase = MaterialPurchase::create([
-                'project_id'           => $project->id,
-                'purchase_category_id' => $v['purchase_category_id'] ?? null,
-                'item_name'            => $v['item_name'],
-                'purchase_date'        => $v['purchase_date'],
-                'unit_price'           => $v['unit_price'],
-                'quantity'             => $v['quantity'],
-                'total_price'          => $totalPrice,
-                'purpose'              => $v['purpose'] ?? null,
-                'allocation_mode'      => $v['allocation_mode'],
-                'created_by'           => auth()->id(),
+                'project_id'              => $project->id,
+                'purchase_category_id'    => $v['purchase_category_id'] ?? null,
+                'item_name'               => $v['item_name'],
+                'purchase_date'           => $v['purchase_date'],
+                'unit_price'              => $v['unit_price'],
+                'profit_per_unit'         => $profitPerUnit,
+                'quantity'                => $v['quantity'],
+                'total_price'             => $totalPrice,
+                'total_price_with_profit' => $totalPriceWithProfit,
+                'satuan'                  => $satuan,
+                'toko'                    => $toko,
+                'purpose'                 => $v['purpose'] ?? null,
+                'allocation_mode'         => $v['allocation_mode'],
+                'created_by'              => auth()->id(),
             ]);
 
             $this->allocatePurchaseToMaterials($purchase, $project, $v['allocation_mode'], $request->input('allocations', []));
@@ -54,28 +65,39 @@ class MaterialPurchaseController extends Controller
             'item_name'            => 'required|string|max:255',
             'purchase_date'        => 'required|date',
             'unit_price'           => 'required|integer|min:0',
+            'profit_per_unit'      => 'nullable|integer|min:0',
             'quantity'             => 'required|numeric|min:0.01',
             'purpose'              => 'nullable|string',
+            'satuan'               => 'nullable|string',
+            'toko'                 => 'nullable|string',
             'allocation_mode'      => 'required|in:otomatis,manual',
             'allocations'          => 'nullable|array',
         ]);
 
+        $profitPerUnit = (int) ($v['profit_per_unit'] ?? 0);
         $totalPrice = (int) ($v['unit_price'] * $v['quantity']);
+        $totalPriceWithProfit = (int) (($v['unit_price'] + $profitPerUnit) * $v['quantity']);
+        $satuan = $v['satuan'] ?? $request->input('unit', 'pcs');
+        $toko = $v['toko'] ?? $request->input('supplier');
 
-        DB::transaction(function () use ($project, $purchase, $v, $totalPrice, $request) {
+        DB::transaction(function () use ($project, $purchase, $v, $totalPrice, $totalPriceWithProfit, $profitPerUnit, $satuan, $toko, $request) {
             // Revert previous allocations
             $this->rollbackPurchaseAllocations($purchase);
 
             // Update purchase record
             $purchase->update([
-                'purchase_category_id' => $v['purchase_category_id'] ?? null,
-                'item_name'            => $v['item_name'],
-                'purchase_date'        => $v['purchase_date'],
-                'unit_price'           => $v['unit_price'],
-                'quantity'             => $v['quantity'],
-                'total_price'          => $totalPrice,
-                'purpose'              => $v['purpose'] ?? null,
-                'allocation_mode'      => $v['allocation_mode'],
+                'purchase_category_id'    => $v['purchase_category_id'] ?? null,
+                'item_name'               => $v['item_name'],
+                'purchase_date'           => $v['purchase_date'],
+                'unit_price'              => $v['unit_price'],
+                'profit_per_unit'         => $profitPerUnit,
+                'quantity'                => $v['quantity'],
+                'total_price'             => $totalPrice,
+                'total_price_with_profit' => $totalPriceWithProfit,
+                'satuan'                  => $satuan,
+                'toko'                    => $toko,
+                'purpose'                 => $v['purpose'] ?? null,
+                'allocation_mode'         => $v['allocation_mode'],
             ]);
 
             // Apply new allocations
@@ -97,7 +119,8 @@ class MaterialPurchaseController extends Controller
 
     private function rollbackPurchaseAllocations(MaterialPurchase $purchase): void
     {
-        foreach ($purchase->allocations as $alloc) {
+        $allocations = $purchase->allocations ?? [];
+        foreach ($allocations as $alloc) {
             $mat = $alloc->material;
             if ($mat && $alloc->volume_allocated > 0) {
                 $mat->decrement('bahan_terpakai', $alloc->volume_allocated);
@@ -106,9 +129,10 @@ class MaterialPurchaseController extends Controller
         $purchase->allocations()->delete();
     }
 
-    private function allocatePurchaseToMaterials(MaterialPurchase $purchase, Project $project, string $mode, array $manualAllocations): void
+    private function allocatePurchaseToMaterials(MaterialPurchase $purchase, Project $project, string $mode, ?array $manualAllocations = []): void
     {
-        $totalToAllocate = $purchase->total_price;
+        $manualAllocations = $manualAllocations ?? [];
+        $totalToAllocate = $purchase->grossTotal();
 
         if ($mode === 'manual') {
             foreach ($manualAllocations as $materialId => $amount) {

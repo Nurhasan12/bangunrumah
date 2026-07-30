@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Laporan Catatan Pembelian Material (A4) — {{ $project->name }}</title>
+    <title>Laporan Log Catatan Pembelian Material (A4) — {{ $project->name }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @page {
@@ -58,8 +58,8 @@
         <div class="border-b-2 border-emerald-600 pb-5">
             <div class="flex justify-between items-start">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white flex items-center justify-center font-extrabold text-xl shadow-sm">
-                        BR
+                    <div class="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-sm overflow-hidden p-1 border border-slate-200 shrink-0">
+                        <img src="{{ asset('logo.png') }}" alt="Logo bangunrumah.biz.id" class="w-full h-full object-contain">
                     </div>
                     <div>
                         <h1 class="text-lg font-black tracking-tight text-slate-900">bangunrumah<span class="text-emerald-600">.biz.id</span></h1>
@@ -80,7 +80,7 @@
         {{-- Document Title --}}
         <div class="text-center bg-emerald-50/70 py-3 rounded-xl border border-emerald-100">
             <h2 class="text-base font-extrabold uppercase text-emerald-950 tracking-wider">LAPORAN LOG CATATAN BELANJA MATERIAL</h2>
-            <p class="text-[11px] text-emerald-700 font-semibold mt-0.5">Riwayat Transaksi Pembelian ke Toko/Supplier & Status Pembayaran</p>
+            <p class="text-[11px] text-emerald-700 font-semibold mt-0.5">Riwayat Pengeluaran Belanja Material & Pemotongan Anggaran Proyek</p>
         </div>
 
         {{-- Project Metadata --}}
@@ -96,84 +96,89 @@
         </div>
 
         {{-- Summary Cards --}}
-        <div class="grid grid-cols-4 gap-3 text-xs">
-            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-                <span class="text-[9px] font-bold text-slate-400 uppercase block">Total Transaksi</span>
+        <div class="grid grid-cols-3 gap-3 text-xs">
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <span class="text-[9px] font-bold text-slate-400 uppercase block">Total Catatan Transaksi</span>
                 <span class="text-xs sm:text-sm font-black text-slate-900 mt-0.5 block">{{ $purchases->count() }} Transaksi</span>
             </div>
-            <div class="bg-emerald-50/80 p-3 rounded-xl border border-emerald-200">
-                <span class="text-[9px] font-bold text-emerald-700 uppercase block">Total Pengeluaran Belanja</span>
-                <span class="text-xs sm:text-sm font-black text-emerald-950 mt-0.5 block">Rp {{ number_format($totalBelanja) }}</span>
+            <div class="bg-slate-100 p-3.5 rounded-xl border border-slate-300">
+                <span class="text-[9px] font-bold text-slate-500 uppercase block">Total Harga Beli Normal (Asli)</span>
+                <span class="text-xs sm:text-sm font-black text-slate-800 mt-0.5 block">Rp {{ number_format($totalBelanjaNormal) }}</span>
             </div>
-            <div class="bg-emerald-100/70 p-3 rounded-xl border border-emerald-300">
-                <span class="text-[9px] font-bold text-emerald-800 uppercase block">Status Lunas</span>
-                <span class="text-xs sm:text-sm font-black text-emerald-950 mt-0.5 block">{{ $lunasCount }} Transaksi</span>
-            </div>
-            <div class="bg-rose-50/80 p-3 rounded-xl border border-rose-200">
-                <span class="text-[9px] font-bold text-rose-700 uppercase block">Belum Lunas / Hutang</span>
-                <span class="text-xs sm:text-sm font-black text-rose-950 mt-0.5 block">{{ $hutangCount }} Transaksi</span>
+            <div class="bg-emerald-50/90 p-3.5 rounded-xl border border-emerald-300">
+                <span class="text-[9px] font-bold text-emerald-800 uppercase block">Total Real Tagihan (+Profit)</span>
+                <span class="text-xs sm:text-sm font-black text-emerald-950 mt-0.5 block">Rp {{ number_format($totalBelanjaWithProfit) }}</span>
             </div>
         </div>
 
         {{-- Purchase Log Table --}}
         <div class="space-y-2">
             <h3 class="text-xs font-extrabold uppercase text-slate-700 tracking-wider">
-                Riwayat Transaksi Belanja Lapangan
+                Rincian Transaksi Belanja Bahan Material
             </h3>
 
             <div class="overflow-x-auto rounded-xl border border-slate-300">
                 <table class="w-full text-xs text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-800 text-white font-bold uppercase text-[9px] tracking-wider">
-                            <th class="p-2.5 border-b border-slate-700 w-7 text-center">No</th>
-                            <th class="p-2.5 border-b border-slate-700">Tanggal</th>
-                            <th class="p-2.5 border-b border-slate-700">Toko / Supplier</th>
-                            <th class="p-2.5 border-b border-slate-700">Kategori & Nota</th>
-                            <th class="p-2.5 border-b border-slate-700 text-center">Status Bayar</th>
-                            <th class="p-2.5 border-b border-slate-700 text-right">Total Pembelian</th>
+                            <th class="p-2 border-b border-slate-700 w-7 text-center">No</th>
+                            <th class="p-2 border-b border-slate-700">Tanggal</th>
+                            <th class="p-2 border-b border-slate-700">Item Bahan & Kategori</th>
+                            <th class="p-2 border-b border-slate-700 text-center">Qty / Satuan</th>
+                            <th class="p-2 border-b border-slate-700">Toko / Supplier</th>
+                            <th class="p-2 border-b border-slate-700 text-right">Harga Beli Normal</th>
+                            <th class="p-2 border-b border-slate-700 text-right">Total Normal</th>
+                            <th class="p-2 border-b border-slate-700 text-right bg-emerald-900">Total + Profit (Ril)</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200 font-medium">
                         @forelse ($purchases as $idx => $p)
-                            <tr class="hover:bg-slate-50">
-                                <td class="p-2.5 text-center text-slate-400 font-mono">{{ $idx + 1 }}</td>
-                                <td class="p-2.5 font-bold text-slate-900 font-mono">
+                            <tr class="hover:bg-slate-50 text-[11px]">
+                                <td class="p-2 text-center text-slate-400 font-mono">{{ $idx + 1 }}</td>
+                                <td class="p-2 font-bold text-slate-900 whitespace-nowrap">
                                     {{ $p->purchase_date ? $p->purchase_date->format('d/m/Y') : '—' }}
                                 </td>
-                                <td class="p-2.5">
-                                    <div class="font-bold text-slate-900">{{ $p->store_name ?: 'Toko Umum' }}</div>
-                                    @if ($p->description)
-                                        <div class="text-[9px] text-slate-400 font-normal">{{ Str::limit($p->description, 45) }}</div>
-                                    @endif
-                                </td>
-                                <td class="p-2.5">
-                                    <span class="inline-block bg-slate-100 px-2 py-0.5 rounded text-[9px] font-semibold text-slate-700">
-                                        {{ $p->category->name ?? 'Umum' }}
-                                    </span>
-                                    @if ($p->receipt_number)
-                                        <span class="text-[9px] text-slate-400 font-mono block mt-0.5">Nota: {{ $p->receipt_number }}</span>
-                                    @endif
-                                </td>
-                                <td class="p-2.5 text-center">
-                                    <span class="px-2.5 py-0.5 rounded text-[9px] font-extrabold uppercase {{ $p->payment_status === 'lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                                        {{ $p->payment_status }}
+                                <td class="p-2">
+                                    <div class="font-bold text-slate-900">{{ $p->item_name }}</div>
+                                    <span class="inline-block bg-slate-100 px-1.5 py-0.5 rounded text-[9px] font-semibold text-slate-600">
+                                        🏷️ {{ $p->category->name ?? 'Tanpa Kategori' }}
                                     </span>
                                 </td>
-                                <td class="p-2.5 text-right font-extrabold text-emerald-900">
+                                <td class="p-2 text-center font-bold text-slate-800 whitespace-nowrap">
+                                    {{ number_format($p->quantity, 2) }} {{ $p->satuan ?? $p->unit ?? '' }}
+                                </td>
+                                <td class="p-2">
+                                    <div class="font-semibold text-slate-700">{{ $p->toko ?? $p->supplier ?? '-' }}</div>
+                                    @if ($p->purpose)
+                                        <div class="text-[9px] text-slate-400 italic">{{ Str::limit($p->purpose, 30) }}</div>
+                                    @endif
+                                </td>
+                                <td class="p-2 text-right font-medium text-slate-600 whitespace-nowrap">
+                                    Rp {{ number_format($p->unit_price) }}
+                                </td>
+                                <td class="p-2 text-right font-semibold text-slate-700 whitespace-nowrap">
                                     Rp {{ number_format($p->total_price) }}
+                                </td>
+                                <td class="p-2 text-right font-extrabold text-emerald-900 bg-emerald-50/60 whitespace-nowrap">
+                                    Rp {{ number_format($p->grossTotal()) }}
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="p-6 text-center text-slate-400 italic">Belum ada transaksi belanja material tercatat.</td>
+                                <td colspan="8" class="p-6 text-center text-slate-400 italic">Belum ada transaksi belanja material tercatat.</td>
                             </tr>
                         @endforelse
                     </tbody>
                     @if ($purchases->isNotEmpty())
                         <tfoot>
-                            <tr class="bg-emerald-50 text-emerald-950 font-black border-t-2 border-emerald-200">
-                                <td colspan="5" class="p-3 text-right uppercase">TOTAL SELURUH BELANJA:</td>
-                                <td class="p-3 text-right text-emerald-950 font-black text-sm">Rp {{ number_format($totalBelanja) }}</td>
+                            <tr class="bg-slate-100 text-slate-900 font-bold border-t border-slate-300 text-[11px]">
+                                <td colspan="6" class="p-2.5 text-right uppercase">TOTAL HARGA NORMAL (ASLI):</td>
+                                <td class="p-2.5 text-right font-extrabold">Rp {{ number_format($totalBelanjaNormal) }}</td>
+                                <td></td>
+                            </tr>
+                            <tr class="bg-emerald-100 text-emerald-950 font-black border-t-2 border-emerald-300 text-xs">
+                                <td colspan="7" class="p-3 text-right uppercase tracking-wide">TOTAL REAL TAGIHAN (+PROFIT) YANG DIPOTONG:</td>
+                                <td class="p-3 text-right text-emerald-950 font-black text-sm">Rp {{ number_format($totalBelanjaWithProfit) }}</td>
                             </tr>
                         </tfoot>
                     @endif

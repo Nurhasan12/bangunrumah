@@ -58,8 +58,8 @@
         <div class="border-b-2 border-teal-600 pb-5">
             <div class="flex justify-between items-start">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-xl bg-teal-600 text-white flex items-center justify-center font-extrabold text-xl shadow-sm">
-                        BR
+                    <div class="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-sm overflow-hidden p-1 border border-slate-200 shrink-0">
+                        <img src="{{ asset('logo.png') }}" alt="Logo bangunrumah.biz.id" class="w-full h-full object-contain">
                     </div>
                     <div>
                         <h1 class="text-lg font-black tracking-tight text-slate-900">bangunrumah<span class="text-teal-600">.biz.id</span></h1>

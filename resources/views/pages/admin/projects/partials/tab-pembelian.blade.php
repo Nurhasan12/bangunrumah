@@ -1,26 +1,28 @@
 {{-- ══════════════════════ TAB CATATAN PEMBELIAN BAHAN ══════════════════════ --}}
-<div x-show="tab==='pembelian'" x-cloak x-data="{ subtab: 'pencatatan', selectedCategory: 'all' }" class="space-y-5">
+<div x-show="tab==='pembelian'" x-cloak x-data="{ subtab: 'pencatatan', selectedCategory: 'all', showProfit: false }" class="space-y-5">
     @php
         $purchases = $project->materialPurchases()->with(['category', 'allocations.material'])->latest('purchase_date')->get();
-        $totalPembelian = $purchases->sum('total_price');
+        $totalPembelianWithProfit = $purchases->sum(fn($p) => $p->grossTotal());
+        $totalPembelianNormal = $purchases->sum('total_price');
+        $totalGrandProfitBelanja = $purchases->sum(fn($p) => $p->totalProfit());
         $purchaseCategories = $project->purchaseCategories()->get();
 
         // Calculate breakdown per category
         $categoryBreakdown = [];
         foreach ($purchaseCategories as $cat) {
-            $catTotal = $purchases->where('purchase_category_id', $cat->id)->sum('total_price');
+            $catTotal = $purchases->where('purchase_category_id', $cat->id)->sum(fn($p) => $p->grossTotal());
             $catCount = $purchases->where('purchase_category_id', $cat->id)->count();
             $categoryBreakdown[] = [
                 'id' => $cat->id,
                 'name' => $cat->name,
                 'total' => $catTotal,
                 'count' => $catCount,
-                'percent' => $totalPembelian > 0 ? round(($catTotal / $totalPembelian) * 100, 1) : 0,
+                'percent' => $totalPembelianWithProfit > 0 ? round(($catTotal / $totalPembelianWithProfit) * 100, 1) : 0,
             ];
         }
 
         // Uncategorized total
-        $uncategorizedTotal = $purchases->whereNull('purchase_category_id')->sum('total_price');
+        $uncategorizedTotal = $purchases->whereNull('purchase_category_id')->sum(fn($p) => $p->grossTotal());
         $uncategorizedCount = $purchases->whereNull('purchase_category_id')->count();
         if ($uncategorizedCount > 0 || empty($categoryBreakdown)) {
             $categoryBreakdown[] = [
@@ -28,7 +30,7 @@
                 'name' => 'Tanpa Kategori',
                 'total' => $uncategorizedTotal,
                 'count' => $uncategorizedCount,
-                'percent' => $totalPembelian > 0 ? round(($uncategorizedTotal / $totalPembelian) * 100, 1) : 0,
+                'percent' => $totalPembelianWithProfit > 0 ? round(($uncategorizedTotal / $totalPembelianWithProfit) * 100, 1) : 0,
             ];
         }
     @endphp
@@ -68,12 +70,17 @@
                     <i data-lucide="wallet" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <div class="text-[10px] uppercase font-bold text-slate-400">Total Pengeluaran Pembelian</div>
-                    <div class="text-base font-black text-emerald-700">Rp {{ number_format($totalPembelian) }}</div>
+                    <div class="text-[10px] uppercase font-bold text-slate-400">Total Pengeluaran Real (+Profit)</div>
+                    <div class="text-base font-black text-emerald-700">Rp {{ number_format($totalPembelianWithProfit) }}</div>
+                    <div class="text-[10px] text-slate-500 font-medium">Harga Beli Normal: Rp {{ number_format($totalPembelianNormal) }}</div>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <button @click="$dispatch('open-modal','manage-profit-purchases-modal')"
+                    class="inline-flex items-center gap-1.5 bg-purple-50 text-purple-700 border border-purple-200 text-xs font-bold px-3 py-2 rounded-xl hover:bg-purple-100 transition-all shadow-2xs">
+                    <i data-lucide="coins" class="w-3.5 h-3.5 text-purple-600"></i> 🔒 Rekap Profit Belanja
+                </button>
                 <button @click="$dispatch('open-modal','manage-purchase-categories-modal')"
                     class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl transition-all border border-slate-200 shadow-sm">
                     <i data-lucide="tags" class="w-3.5 h-3.5 text-slate-500"></i> Kelola Kategori
@@ -81,6 +88,35 @@
                 <button @click="$dispatch('open-modal','add-purchase-modal')"
                     class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all shadow-sm">
                     <i data-lucide="plus" class="w-4 h-4"></i> Catat Pembelian Baru
+                </button>
+            </div>
+        </div>
+
+        {{-- Privately Masked Profit Margin Bar with Hover-to-Reveal --}}
+        <div class="bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 text-white p-3.5 rounded-2xl border border-purple-700/60 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-300 border border-purple-400/30 flex items-center justify-center shrink-0">
+                    <i data-lucide="coins" class="w-5 h-5 text-purple-300"></i>
+                </div>
+                <div>
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
+                        <span>Total Profit Belanja Material (Kas Pemilik Internal)</span>
+                        <span class="bg-purple-500/30 text-purple-200 px-1.5 py-0.5 rounded text-[9px]">Confidential</span>
+                    </div>
+                    <div class="text-base font-black tracking-tight mt-0.5 font-mono">
+                        <span x-show="showProfit" class="text-emerald-400">Rp {{ number_format($totalGrandProfitBelanja) }}</span>
+                        <span x-show="!showProfit" class="text-purple-300 select-none">•••••••••••••</span>
+                    </div>
+                </div>
+            </div>
+            <div class="shrink-0">
+                <button type="button"
+                    @mouseenter="showProfit = true" @mouseleave="showProfit = false"
+                    @mousedown="showProfit = true" @mouseup="showProfit = false"
+                    @touchstart="showProfit = true" @touchend="showProfit = false"
+                    class="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all shadow-md active:scale-95 cursor-pointer border border-purple-400/40 select-none">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    <span x-text="showProfit ? 'Profit Terbuka (Tahan Mouse)' : 'Tahan Mouse / Sentuh untuk Lihat Profit'"></span>
                 </button>
             </div>
         </div>
@@ -130,13 +166,15 @@
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs">
                         <thead>
-                            <tr class="border-b border-slate-100 bg-slate-50 text-slate-400 font-semibold uppercase">
+                            <tr class="border-b border-slate-100 bg-slate-50 text-slate-400 font-semibold uppercase text-[10px]">
                                 <th class="text-left px-5 py-3">Tanggal Beli</th>
                                 <th class="text-left px-3 py-3">Kategori</th>
                                 <th class="text-left px-3 py-3">Bahan yang Dibeli</th>
-                                <th class="text-right px-3 py-3">Harga Satuan</th>
-                                <th class="text-center px-3 py-3">Jumlah</th>
-                                <th class="text-right px-3 py-3">Total Harga</th>
+                                <th class="text-right px-3 py-3">Harga Beli Normal</th>
+                                <th class="text-right px-3 py-3 text-purple-700">Profit/Satuan</th>
+                                <th class="text-center px-3 py-3">Qty</th>
+                                <th class="text-right px-3 py-3">Total Normal</th>
+                                <th class="text-right px-3 py-3 text-emerald-800 bg-emerald-50/50">Total + Profit (Ril)</th>
                                 <th class="text-left px-3 py-3">Keperluan / Catatan</th>
                                 <th class="text-left px-3 py-3">Pemotongan Anggaran</th>
                                 <th class="text-center px-5 py-3 w-20">Aksi</th>
@@ -168,14 +206,29 @@
                                     <td class="px-3 py-3.5 text-right font-medium text-slate-600 whitespace-nowrap">
                                         Rp {{ number_format($p->unit_price) }}
                                     </td>
-                                    <td class="px-3 py-3.5 text-center font-bold text-slate-700 whitespace-nowrap">
-                                        {{ number_format($p->quantity, 2) }}
+                                    {{-- Privat Profit Margin Column --}}
+                                    <td class="px-3 py-3.5 text-right font-bold text-purple-700 whitespace-nowrap bg-purple-50/30">
+                                        @if($p->profit_per_unit > 0)
+                                            <span x-show="showProfit">Rp {{ number_format($p->profit_per_unit) }}</span>
+                                            <span x-show="!showProfit" class="text-purple-300 font-mono select-none">••••••</span>
+                                        @else
+                                            <span class="text-slate-400 text-[10px] font-normal">-</span>
+                                        @endif
                                     </td>
-                                    <td class="px-3 py-3.5 text-right font-extrabold text-emerald-700 whitespace-nowrap">
+                                    <td class="px-3 py-3.5 text-center font-bold text-slate-700 whitespace-nowrap">
+                                        {{ number_format($p->quantity, 2) }} <span class="text-[10px] text-slate-400 font-normal">{{ $p->satuan ?? $p->unit ?? '' }}</span>
+                                    </td>
+                                    <td class="px-3 py-3.5 text-right font-medium text-slate-600 whitespace-nowrap">
                                         Rp {{ number_format($p->total_price) }}
                                     </td>
+                                    <td class="px-3 py-3.5 text-right font-black text-emerald-800 bg-emerald-50/40 whitespace-nowrap">
+                                        Rp {{ number_format($p->grossTotal()) }}
+                                    </td>
                                     <td class="px-3 py-3.5 text-slate-500 italic max-w-xs truncate">
-                                        {{ $p->purpose ?? '-' }}
+                                        <div>{{ $p->purpose ?? '-' }}</div>
+                                        @if($p->toko ?? $p->supplier)
+                                            <div class="text-[10px] text-slate-400 not-italic font-medium">🏪 {{ $p->toko ?? $p->supplier }}</div>
+                                        @endif
                                     </td>
                                     <td class="px-3 py-3.5">
                                         <div class="space-y-1">
@@ -216,23 +269,29 @@
                                                     item_name: '{{ addslashes($p->item_name) }}',
                                                     purchase_date: '{{ $p->purchase_date ? $p->purchase_date->toDateString() : '' }}',
                                                     unit_price: {{ $p->unit_price }},
+                                                    profit_per_unit: {{ $p->profit_per_unit ?? 0 }},
                                                     quantity: {{ $p->quantity }},
+                                                    satuan: '{{ addslashes($p->satuan ?? $p->unit ?? '') }}',
+                                                    unit: '{{ addslashes($p->satuan ?? $p->unit ?? '') }}',
+                                                    toko: '{{ addslashes($p->toko ?? $p->supplier ?? '') }}',
+                                                    supplier: '{{ addslashes($p->toko ?? $p->supplier ?? '') }}',
                                                     total_price: {{ $p->total_price }},
+                                                    total_price_with_profit: {{ $p->grossTotal() }},
                                                     purpose: '{{ addslashes($p->purpose ?? '') }}',
                                                     allocation_mode: '{{ $p->allocation_mode }}',
                                                     allocations: {{ json_encode($allocMap) }}
-                                                }); $dispatch('open-modal', 'edit-purchase-modal')"
-                                                class="text-slate-400 hover:text-emerald-600 p-1.5 rounded-lg hover:bg-emerald-50 transition-all"
-                                                title="Edit Pembelian">
+                                                })"
+                                                class="text-slate-400 hover:text-emerald-600 p-1.5 rounded-xl hover:bg-emerald-50 transition-all border border-slate-200 bg-white"
+                                                title="Edit Transaksi">
                                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                             </button>
 
-                                            <form action="{{ route('admin.projects.purchases.destroy', [$project, $p]) }}"
-                                                method="POST" onsubmit="return confirm('Hapus catatan pembelian {{ addslashes($p->item_name) }}? Pemotongan anggaran akan dikembalikan.')">
+                                            <form action="{{ route('admin.projects.purchases.destroy', [$project, $p]) }}" method="POST"
+                                                onsubmit="return confirm('Hapus transaksi {{ addslashes($p->item_name) }}? Pemotongan anggaran akan dikembalikan.')">
                                                 @csrf @method('DELETE')
                                                 <button type="submit"
-                                                    class="text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-all"
-                                                    title="Hapus Pembelian">
+                                                    class="text-slate-400 hover:text-rose-600 p-1.5 rounded-xl hover:bg-rose-50 transition-all border border-slate-200 bg-white"
+                                                    title="Hapus Transaksi">
                                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                                 </button>
                                             </form>
@@ -247,126 +306,26 @@
         @endif
     </div>
 
-    {{-- ════════════════════ SUB-VIEW 2: TRACKING PENGELUARAN ════════════════════ --}}
+    {{-- ════════════════════ SUB-VIEW 2: TRACKING PENGELUARAN PER KATEGORI ════════════════════ --}}
     <div x-show="subtab === 'tracking'" class="space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900 text-white p-5 rounded-2xl shadow-md">
-            <div>
-                <div class="text-xs uppercase font-extrabold text-emerald-400 flex items-center gap-1.5 mb-1">
-                    <i data-lucide="pie-chart" class="w-4 h-4"></i> Dashboard Tracking Pengeluaran
-                </div>
-                <h4 class="text-lg font-black">Rekap Peruntukan Dana Pembelian per Kategori</h4>
-            </div>
-            <div class="flex items-center gap-3">
-                <div class="text-right">
-                    <div class="text-[10px] uppercase font-bold text-slate-400">Total Terpakai</div>
-                    <div class="text-base font-black text-emerald-400">Rp {{ number_format($totalPembelian) }}</div>
-                </div>
-                <button @click="$dispatch('open-modal','manage-purchase-categories-modal')"
-                    class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl transition-all border border-slate-700">
-                    <i data-lucide="tags" class="w-3.5 h-3.5 text-emerald-400"></i> Kelola Kategori
-                </button>
-            </div>
-        </div>
-
-        {{-- Cards Grid per Category --}}
-        @if ($purchases->isEmpty())
-            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
-                <i data-lucide="pie-chart" class="w-10 h-10 text-slate-300 mx-auto mb-3"></i>
-                <p class="text-sm font-semibold text-slate-600 mb-1">Belum ada pengeluaran pembelian</p>
-                <p class="text-xs text-slate-400">Silakan lakukan pencatatan pembelian terlebih dahulu di sub-menu "Catatan Pembelian".</p>
-            </div>
-        @else
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                @foreach ($categoryBreakdown as $b)
-                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4 flex flex-col justify-between">
-                        <div class="space-y-2">
-                            <div class="flex items-center justify-between">
-                                <span class="font-bold text-sm text-slate-800 truncate max-w-[170px]" title="{{ $b['name'] }}">
-                                    🏷️ {{ $b['name'] }}
-                                </span>
-                                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    {{ $b['percent'] }}%
-                                </span>
-                            </div>
-
-                            <div class="text-xl font-black text-slate-900">
-                                Rp {{ number_format($b['total']) }}
-                            </div>
-
-                            <div class="text-xs text-slate-500 font-medium">
-                                {{ $b['count'] }} Transaksi Pembelian
-                            </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            @foreach ($categoryBreakdown as $c)
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs font-bold text-slate-800">{{ $c['name'] }}</span>
+                            <span class="text-[10px] text-slate-400 block mt-0.5">{{ $c['count'] }} Transaksi Pembelian</span>
                         </div>
-
-                        {{-- Progress Bar --}}
-                        <div class="space-y-1.5 pt-2 border-t border-slate-100">
-                            <div class="flex items-center justify-between text-[11px] text-slate-400 font-semibold">
-                                <span>Porsi Pengeluaran</span>
-                                <span>{{ $b['percent'] }}% dari Total</span>
-                            </div>
-                            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                                <div class="bg-emerald-600 h-full rounded-full transition-all duration-500" style="width: {{ $b['percent'] }}%"></div>
-                            </div>
-                        </div>
+                        <span class="text-xs font-black text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                            {{ $c['percent'] }}%
+                        </span>
                     </div>
-                @endforeach
-            </div>
-
-            {{-- Breakdown Detail Table per Category --}}
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-                <h4 class="text-xs font-extrabold uppercase text-slate-700 tracking-wider flex items-center gap-2">
-                    <i data-lucide="table" class="w-4 h-4 text-emerald-600"></i>
-                    Rincian Pembelian Berdasarkan Kategori
-                </h4>
-
-                <div class="space-y-4 divide-y divide-slate-100">
-                    @foreach ($categoryBreakdown as $b)
-                        @php
-                            $catPurchases = $b['id'] === 'uncategorized'
-                                ? $purchases->whereNull('purchase_category_id')
-                                : $purchases->where('purchase_category_id', $b['id']);
-                        @endphp
-
-                        @if ($catPurchases->isNotEmpty())
-                            <div class="pt-4 first:pt-0 space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <span class="font-bold text-xs text-slate-800">
-                                        🏷️ {{ $b['name'] }}
-                                    </span>
-                                    <span class="text-xs font-black text-emerald-700">
-                                        Subtotal: Rp {{ number_format($b['total']) }}
-                                    </span>
-                                </div>
-
-                                <div class="bg-slate-50 rounded-xl border border-slate-200/80 overflow-hidden">
-                                    <table class="w-full text-xs">
-                                        <thead>
-                                            <tr class="text-slate-400 border-b border-slate-200/60 text-[10px] uppercase font-bold text-left bg-slate-100/50">
-                                                <th class="px-3 py-2">Tanggal</th>
-                                                <th class="px-3 py-2">Bahan Material</th>
-                                                <th class="px-3 py-2 text-right">Harga Satuan</th>
-                                                <th class="px-3 py-2 text-center">Jumlah</th>
-                                                <th class="px-3 py-2 text-right">Total</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody class="divide-y divide-slate-200/50">
-                                            @foreach ($catPurchases as $cp)
-                                                <tr>
-                                                    <td class="px-3 py-2 text-slate-500 font-medium whitespace-nowrap">{{ $cp->purchase_date ? $cp->purchase_date->format('d M Y') : '-' }}</td>
-                                                    <td class="px-3 py-2 font-bold text-slate-800">{{ $cp->item_name }}</td>
-                                                    <td class="px-3 py-2 text-right text-slate-600">Rp {{ number_format($cp->unit_price) }}</td>
-                                                    <td class="px-3 py-2 text-center font-bold text-slate-700">{{ number_format($cp->quantity, 2) }}</td>
-                                                    <td class="px-3 py-2 text-right font-bold text-emerald-700">Rp {{ number_format($cp->total_price) }}</td>
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        @endif
-                    @endforeach
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
+                        <span class="text-slate-500 font-semibold">Total Pengeluaran Real (+Profit):</span>
+                        <strong class="text-slate-900 font-extrabold">Rp {{ number_format($c['total']) }}</strong>
+                    </div>
                 </div>
-            </div>
-        @endif
+            @endforeach
+        </div>
     </div>
 </div>

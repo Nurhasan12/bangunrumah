@@ -11,14 +11,15 @@ class Material extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'category_id', 'name', 'unit', 'volume', 'unit_price',
+        'category_id', 'work_item_id', 'name', 'unit', 'volume', 'unit_price', 'profit_per_unit',
         'status_pembelian', 'bahan_terpakai', 'catatan', 'sort_order',
     ];
 
     protected $casts = [
-        'volume'        => 'decimal:2',
-        'bahan_terpakai' => 'decimal:2',
-        'unit_price'    => 'integer',
+        'volume'          => 'decimal:2',
+        'bahan_terpakai'   => 'decimal:2',
+        'unit_price'      => 'integer',
+        'profit_per_unit' => 'integer',
     ];
 
     public function category()
@@ -26,9 +27,19 @@ class Material extends Model
         return $this->belongsTo(WorkCategory::class, 'category_id');
     }
 
+    public function workItem()
+    {
+        return $this->belongsTo(WorkItem::class, 'work_item_id');
+    }
+
     public function totalAnggaran(): int
     {
         return (int) ($this->volume * $this->unit_price);
+    }
+
+    public function totalProfit(): int
+    {
+        return (int) ($this->volume * ($this->profit_per_unit ?? 0));
     }
 
     public function sisaDana(): int

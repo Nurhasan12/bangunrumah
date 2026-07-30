@@ -309,6 +309,13 @@ class ProjectImportController extends Controller
                                 $matName = ltrim($b, '- ');
                                 $cat = $getOrCreateCategory($currentCatName, $currentFloor);
 
+                                // Try to match work_item under this category
+                                $workItem = WorkItem::where('category_id', $cat->id)
+                                    ->where(function($q) use ($currentCatName) {
+                                        $q->where('name', $currentCatName)
+                                          ->orWhere('name', 'LIKE', '%' . $currentCatName . '%');
+                                    })->first();
+
                                 $vol = (float) str_replace([' ', ','], ['', '.'], $d);
                                 $price = $parseMoney($e);
                                 $budgetBahan = $parseMoney($f);
@@ -333,6 +340,7 @@ class ProjectImportController extends Controller
                                         'name'        => $matName,
                                     ],
                                     [
+                                        'work_item_id'     => $workItem ? $workItem->id : null,
                                         'unit'             => $c ?: 'ls',
                                         'volume'           => $vol,
                                         'unit_price'       => $price,
