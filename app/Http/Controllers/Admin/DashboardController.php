@@ -14,10 +14,19 @@ class DashboardController extends Controller
         $user = auth()->user();
 
         // Mandor hanya melihat proyek yang di-assign ke dia
-        $query = Project::with(['workCategories.workItems', 'workCategories.materials'])->latest();
+        $query = Project::with([
+            'workCategories.workItems',
+            'workCategories.materials',
+            'disbursements',
+            'mandorWithdrawals',
+            'materialPurchases',
+            'mandors',
+        ])->latest();
+
         if ($user->isMandor()) {
             $query->whereHas('mandors', fn($q) => $q->where('users.id', $user->id));
         }
+
         $projects = $query->get();
 
         $totalProyekAktif    = $projects->where('status', 'berjalan')->count();

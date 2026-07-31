@@ -16,7 +16,14 @@ class ProjectController extends Controller
     public function index()
     {
         $user = auth()->user();
-        $query = Project::with(['workCategories.workItems', 'workCategories.materials'])->latest();
+        $query = Project::with([
+            'workCategories.workItems',
+            'workCategories.materials',
+            'disbursements',
+            'mandorWithdrawals',
+            'materialPurchases',
+            'mandors',
+        ])->latest();
 
         // Mandor hanya melihat proyek yang di-assign ke dia
         if ($user->isMandor()) {
@@ -81,12 +88,18 @@ class ProjectController extends Controller
         $project->load([
             'workCategories.workItems.progressLogs.updatedBy',
             'workCategories.materials',
+            'purchaseCategories.purchases',
             'projectWorkers.worker',
             'kasbons.worker',
             'payrolls.details.worker',
             'payrolls.details.allocations.workItem',
             'payrolls.generatedBy',
             'mandors',
+            'disbursements.createdBy',
+            'disbursements.workCategory',
+            'mandorWithdrawals.recordedBy',
+            'materialPurchases',
+            'attendances.worker',
         ]);
 
         $chartData = $this->buildChartData($project);

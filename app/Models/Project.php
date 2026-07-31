@@ -99,47 +99,74 @@ class Project extends Model
         return $this->hasMany(MandorWithdrawal::class);
     }
 
+    // === OPTIMIZED COMPUTED HELPERS (Use in-memory collections if loaded to prevent N+1) ===
+
     public function totalDanaCair(): int
     {
+        if ($this->relationLoaded('disbursements')) {
+            return (int) $this->disbursements->sum('amount');
+        }
         return (int) $this->disbursements()->sum('amount');
     }
 
     public function totalDanaCairJasa(): int
     {
+        if ($this->relationLoaded('disbursements')) {
+            return (int) $this->disbursements->where('target_type', 'jasa')->sum('amount');
+        }
         return (int) $this->disbursements()->where('target_type', 'jasa')->sum('amount');
     }
 
     public function totalDanaCairBahan(): int
     {
+        if ($this->relationLoaded('disbursements')) {
+            return (int) $this->disbursements->where('target_type', 'bahan')->sum('amount');
+        }
         return (int) $this->disbursements()->where('target_type', 'bahan')->sum('amount');
     }
 
     public function totalDanaCairUmum(): int
     {
+        if ($this->relationLoaded('disbursements')) {
+            return (int) $this->disbursements->where('target_type', 'umum')->sum('amount');
+        }
         return (int) $this->disbursements()->where('target_type', 'umum')->sum('amount');
     }
 
     public function totalMandorWithdrawals(): int
     {
+        if ($this->relationLoaded('mandorWithdrawals')) {
+            return (int) $this->mandorWithdrawals->sum('amount');
+        }
         return (int) $this->mandorWithdrawals()->sum('amount');
     }
 
     public function totalMandorWithdrawalsJasa(): int
     {
+        if ($this->relationLoaded('mandorWithdrawals')) {
+            return (int) $this->mandorWithdrawals->where('fund_source', 'jasa')->sum('amount');
+        }
         return (int) $this->mandorWithdrawals()->where('fund_source', 'jasa')->sum('amount');
     }
 
     public function totalMandorWithdrawalsBahan(): int
     {
+        if ($this->relationLoaded('mandorWithdrawals')) {
+            return (int) $this->mandorWithdrawals->where('fund_source', 'bahan')->sum('amount');
+        }
         return (int) $this->mandorWithdrawals()->where('fund_source', 'bahan')->sum('amount');
     }
 
     public function totalPengeluaranReal(): int
     {
-        $bahan = (int) $this->materialPurchases->sum(fn($p) => $p->grossTotal());
+        $bahan = (int) ($this->relationLoaded('materialPurchases')
+            ? $this->materialPurchases->sum(fn($p) => $p->grossTotal())
+            : $this->materialPurchases()->get()->sum(fn($p) => $p->grossTotal()));
+
         $payroll = (int) PayrollDetail::whereHas('payroll', fn($q) => $q->where('project_id', $this->id))
             ->where('status', 'dibayar')
             ->sum('net_amount');
+
         $prive = $this->totalMandorWithdrawals();
 
         return $bahan + $payroll + $prive;
@@ -150,8 +177,6 @@ class Project extends Model
         return $this->totalDanaCair() - $this->totalPengeluaranReal();
     }
 
-    // === Computed helpers ===
-
     /** Total anggaran jasa dari database proyek (atau kalkulasi work_items) */
     public function totalBudgetJasa(): int
     {
@@ -159,21 +184,21 @@ class Project extends Model
             return $this->budget_jasa;
         }
 
-        return $this->workCategories()
-            ->with('workItems')
-            ->get()
-            ->flatMap->workItems
-            ->sum('budget_jasa');
+        $categories = $this->relationLoaded('workCategories')
+            ? $this->workCategories
+            : $this->workCategories()->with('workItems')->get();
+
+        return (int) $categories->flatMap(fn($cat) => $cat->workItems ?? collect())->sum('budget_jasa');
     }
 
     /** Total jasa terpakai */
     public function totalJasaTerpakai(): int
     {
-        return $this->workCategories()
-            ->with('workItems')
-            ->get()
-            ->flatMap->workItems
-            ->sum('jasa_terpakai');
+        $categories = $this->relationLoaded('workCategories')
+            ? $this->workCategories
+            : $this->workCategories()->with('workItems')->get();
+
+        return (int) $categories->flatMap(fn($cat) => $cat->workItems ?? collect())->sum('jasa_terpakai');
     }
 
     /** Total anggaran bahan dari database proyek (atau kalkulasi materials) */
@@ -183,21 +208,25 @@ class Project extends Model
             return $this->budget_bahan;
         }
 
-        return $this->workCategories()
-            ->with('materials')
-            ->get()
-            ->flatMap->materials
-            ->sum(fn($m) => (int) ($m->volume * $m->unit_price));
+        $categories = $this->relationLoaded('workCategories')
+            ? $this->workCategories
+            : $this->workCategories()->with('materials')->get();
+
+        return (int) $categories->flatMap(fn($cat) => $cat->materials ?? collect())->sum(fn($m) => (int) ($m->volume * $m->unit_price));
     }
 
     /** Total bahan terpakai / pengeluaran bahan (dalam Rp) */
     public function totalBahanTerpakai(): int
     {
-        $fromPurchases = (int) $this->materialPurchases->sum(fn($p) => $p->grossTotal());
-        $fromMaterials = (int) $this->workCategories()
-            ->with('materials')
-            ->get()
-            ->flatMap->materials
+        $fromPurchases = (int) ($this->relationLoaded('materialPurchases')
+            ? $this->materialPurchases->sum(fn($p) => $p->grossTotal())
+            : $this->materialPurchases()->get()->sum(fn($p) => $p->grossTotal()));
+
+        $categories = $this->relationLoaded('workCategories')
+            ? $this->workCategories
+            : $this->workCategories()->with('materials')->get();
+
+        $fromMaterials = (int) $categories->flatMap(fn($cat) => $cat->materials ?? collect())
             ->sum(fn($m) => (int) ($m->bahan_terpakai * $m->unit_price));
 
         return max($fromPurchases, $fromMaterials);
@@ -224,10 +253,11 @@ class Project extends Model
     /** Rata-rata progress semua work_items */
     public function overallProgress(): int
     {
-        $items = $this->workCategories()
-            ->with('workItems')
-            ->get()
-            ->flatMap->workItems;
+        $categories = $this->relationLoaded('workCategories')
+            ? $this->workCategories
+            : $this->workCategories()->with('workItems')->get();
+
+        $items = $categories->flatMap(fn($cat) => $cat->workItems ?? collect());
 
         if ($items->isEmpty()) {
             return 0;
@@ -241,17 +271,20 @@ class Project extends Model
     /** Jumlah pekerja aktif terdaftar di proyek */
     public function activeWorkersCount(): int
     {
+        if ($this->relationLoaded('projectWorkers')) {
+            return $this->projectWorkers->where('is_active', true)->count();
+        }
         return $this->projectWorkers()->where('is_active', true)->count();
     }
 
     /** Total beban upah harian jika 100% tim aktif hadir */
     public function activeWorkersDailyBurnRate(): int
     {
-        return (int) $this->projectWorkers()
-            ->where('is_active', true)
-            ->with('worker')
-            ->get()
-            ->sum(fn($pw) => $pw->worker ? (int) $pw->worker->daily_rate : 0);
+        $workers = $this->relationLoaded('projectWorkers')
+            ? $this->projectWorkers->where('is_active', true)
+            : $this->projectWorkers()->where('is_active', true)->with('worker')->get();
+
+        return (int) $workers->sum(fn($pw) => $pw->worker ? (int) $pw->worker->daily_rate : 0);
     }
 
     /** Beban upah harian rata-rata berdasarkan histori kehadiran aktual */
@@ -262,7 +295,10 @@ class Project extends Model
             return 0;
         }
 
-        $attendances = $this->attendances()->with('worker')->get();
+        $attendances = $this->relationLoaded('attendances')
+            ? $this->attendances
+            : $this->attendances()->with('worker')->get();
+
         if ($attendances->isEmpty()) {
             return $fullRate;
         }

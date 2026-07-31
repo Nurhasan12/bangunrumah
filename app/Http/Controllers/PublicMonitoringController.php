@@ -34,7 +34,15 @@ class PublicMonitoringController extends Controller
     {
         $code = strtoupper(trim($code));
         $project = Project::where('public_code', $code)
-            ->with(['workCategories.workItems'])
+            ->with([
+                'workCategories.workItems.progressLogs',
+                'workCategories.materials',
+                'disbursements',
+                'mandorWithdrawals',
+                'materialPurchases',
+                'projectWorkers.worker',
+                'attendances',
+            ])
             ->firstOrFail();
 
         return view('pages.public.monitoring-show', compact('project'));
