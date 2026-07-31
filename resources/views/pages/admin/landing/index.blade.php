@@ -123,6 +123,52 @@
                 enctype="multipart/form-data" class="bg-white rounded-2xl border border-slate-200 p-6 space-y-6 shadow-xs">
                 @csrf
 
+                {{-- Mode Maintenance & Status Landing Page --}}
+                <div class="p-5 rounded-2xl border transition-all shadow-xs space-y-4 {{ ($settings['is_maintenance'] ?? '0') === '1' ? 'bg-amber-50/90 border-amber-300' : 'bg-slate-50 border-slate-200' }}">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3 border-slate-200/80">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h2 class="text-sm font-black text-slate-900 uppercase tracking-wider">Status Landing Page & Mode Maintenance</h2>
+                                @if(($settings['is_maintenance'] ?? '0') === '1')
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-500 text-white animate-pulse shadow-xs">
+                                        <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Maintenance / Dalam Pengembangan
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-600 text-white shadow-xs">
+                                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Normal (Landing Page Aktif)
+                                    </span>
+                                @endif
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1 font-medium">
+                                Jika Mode Maintenance diaktifkan, pengunjung utama website akan langsung diarahkan ke halaman pemeliharaan/pengembangan.
+                            </p>
+                        </div>
+
+                        {{-- Toggle Status Switch --}}
+                        <div class="shrink-0">
+                            <select name="is_maintenance" class="rounded-xl border px-3.5 py-2 text-xs font-black focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-xs {{ ($settings['is_maintenance'] ?? '0') === '1' ? 'bg-amber-100 text-amber-900 border-amber-400' : 'bg-white text-emerald-800 border-slate-300' }}">
+                                <option value="0" {{ old('is_maintenance', $settings['is_maintenance'] ?? '0') == '0' ? 'selected' : '' }}>🟢 Normal (Landing Page Aktif)</option>
+                                <option value="1" {{ old('is_maintenance', $settings['is_maintenance'] ?? '0') == '1' ? 'selected' : '' }}>🔴 Maintenance / Dalam Pengembangan</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-800 mb-1.5">Judul Halaman Maintenance</label>
+                            <input type="text" name="maintenance_title" value="{{ old('maintenance_title', $settings['maintenance_title'] ?? '') }}"
+                                placeholder="Website Sedang Dalam Pemeliharaan / Pengembangan"
+                                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-800 mb-1.5">Keterangan / Sub-Judul Maintenance</label>
+                            <input type="text" name="maintenance_subtitle" value="{{ old('maintenance_subtitle', $settings['maintenance_subtitle'] ?? '') }}"
+                                placeholder="Kami sedang melakukan peningkatan sistem untuk pelayanan yang lebih baik."
+                                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-amber-500 bg-white">
+                        </div>
+                    </div>
+                </div>
+
                 <div class="border-b border-slate-200 pb-4">
                     <h2 class="text-sm font-black text-slate-900 uppercase tracking-wider">1. Hero Banner Utama</h2>
                     <p class="text-xs text-slate-500 mt-0.5 font-medium">Pengaturan teks headline utama dan gambar di bagian

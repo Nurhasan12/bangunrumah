@@ -32,7 +32,14 @@ class LandingController extends Controller
             'company_address' => LandingSetting::get('company_address', 'Jabodetabek & Bandung'),
             'cta_title' => LandingSetting::get('cta_title', 'Siap Mewujudkan Rumah Impian Anda?'),
             'cta_subtitle' => LandingSetting::get('cta_subtitle', ''),
+            'is_maintenance' => LandingSetting::get('is_maintenance', '0'),
+            'maintenance_title' => LandingSetting::get('maintenance_title', 'Website Sedang Dalam Pemeliharaan / Pengembangan'),
+            'maintenance_subtitle' => LandingSetting::get('maintenance_subtitle', 'Kami sedang melakukan peningkatan sistem untuk memberikan pelayanan jasa bangun & renovasi rumah yang lebih baik. Silakan hubungi kami via WhatsApp jika ada pertanyaan atau konsultasi mendesak.'),
         ];
+
+        if (($settings['is_maintenance'] ?? '0') === '1') {
+            return view('pages.landing.maintenance', compact('settings'));
+        }
 
         $services = LandingService::orderBy('order')->orderBy('id')->get();
         $features = LandingFeature::orderBy('order')->orderBy('id')->get();

@@ -43,6 +43,9 @@ class LandingAdminController extends Controller
             'company_address' => LandingSetting::get('company_address', 'Jabodetabek & Bandung'),
             'cta_title' => LandingSetting::get('cta_title', 'Siap Mewujudkan Rumah Impian Anda?'),
             'cta_subtitle' => LandingSetting::get('cta_subtitle', ''),
+            'is_maintenance' => LandingSetting::get('is_maintenance', '0'),
+            'maintenance_title' => LandingSetting::get('maintenance_title', 'Website Sedang Dalam Pemeliharaan / Pengembangan'),
+            'maintenance_subtitle' => LandingSetting::get('maintenance_subtitle', 'Kami sedang melakukan peningkatan sistem untuk memberikan pelayanan jasa bangun & renovasi rumah yang lebih baik. Silakan hubungi kami via WhatsApp jika ada pertanyaan atau konsultasi mendesak.'),
         ];
 
         $services = LandingService::orderBy('order')->orderBy('id')->get();
@@ -84,6 +87,9 @@ class LandingAdminController extends Controller
             'company_address' => 'nullable|string',
             'cta_title' => 'nullable|string|max:255',
             'cta_subtitle' => 'nullable|string',
+            'is_maintenance' => 'nullable|in:0,1',
+            'maintenance_title' => 'nullable|string|max:255',
+            'maintenance_subtitle' => 'nullable|string',
         ], [
             'hero_image_file.image' => 'File gambar hero harus berupa foto yang valid.',
             'hero_image_file.mimes' => 'Format file gambar hero harus JPEG, PNG, JPG, GIF, atau WEBP.',
@@ -117,6 +123,9 @@ class LandingAdminController extends Controller
             'company_address' => $validated['company_address'] ?? '',
             'cta_title' => $validated['cta_title'] ?? '',
             'cta_subtitle' => $validated['cta_subtitle'] ?? '',
+            'is_maintenance' => $request->has('is_maintenance') ? $validated['is_maintenance'] : '0',
+            'maintenance_title' => $validated['maintenance_title'] ?? 'Website Sedang Dalam Pemeliharaan / Pengembangan',
+            'maintenance_subtitle' => $validated['maintenance_subtitle'] ?? '',
         ]);
 
         return redirect()->route('admin.landing.index', ['tab' => 'hero'])
