@@ -13,6 +13,7 @@ class Material extends Model
     protected $fillable = [
         'category_id', 'work_item_id', 'name', 'unit', 'volume', 'unit_price', 'profit_per_unit',
         'status_pembelian', 'bahan_terpakai', 'catatan', 'sort_order',
+        'rab_status', 'rab_note',
     ];
 
     protected $casts = [
@@ -21,6 +22,24 @@ class Material extends Model
         'unit_price'      => 'integer',
         'profit_per_unit' => 'integer',
     ];
+
+    public function rabStatusLabel(): ?string
+    {
+        return match ($this->rab_status) {
+            'belum_disepakati'   => '⏳ Belum Disepakati RAB',
+            'pekerjaan_tambahan'  => '➕ Bahan Tambahan',
+            default              => null,
+        };
+    }
+
+    public function rabBadgeClass(): ?string
+    {
+        return match ($this->rab_status) {
+            'belum_disepakati'   => 'bg-amber-100 text-amber-900 border-amber-300',
+            'pekerjaan_tambahan'  => 'bg-blue-100 text-blue-900 border-blue-300',
+            default              => null,
+        };
+    }
 
     public function category()
     {

@@ -58,12 +58,18 @@ class PurchaseCategoryController extends Controller
     public function seedDefaults(Project $project)
     {
         $defaults = [
-            'Semen & Pasir',
-            'Besi & Baja',
-            'Batu & Bata',
-            'Pipa & Kelistrikan',
-            'Finishing & Cat',
+            'Semen',
+            'Bata Hebel',
+            'Pasir',
+            'Batu / Koral',
+            'Besi',
+            'Pipa',
+            'Kelistrikan',
             'Alat Kerja & Operasional',
+            'Transportasi',
+            'Konsumsi',
+            'Administrasi / Perizinan',
+            'Tip',
             'Lain-lain',
         ];
 

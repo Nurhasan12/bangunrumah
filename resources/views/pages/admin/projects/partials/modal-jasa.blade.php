@@ -138,6 +138,20 @@
                 <input type="number" name="budget_jasa" value="0" min="0" required
                     class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 font-bold">
             </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Status Kesepakatan RAB</label>
+                <select name="rab_status"
+                    class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white font-medium">
+                    <option value="rab_awal">Standard RAB (Awal)</option>
+                    <option value="belum_disepakati">⏳ Belum Disepakati RAB (Dikerjakan Dulu)</option>
+                    <option value="pekerjaan_tambahan">➕ Pekerjaan Tambahan (Addendum)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Catatan Status (Opsional)</label>
+                <input type="text" name="rab_note" placeholder="Contoh: Dikerjakan dulu atas instruksi owner"
+                    class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500">
+            </div>
             <div class="flex items-center gap-3 pt-2 border-t border-slate-100">
                 <button type="button" @click="open = false"
                     class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition">Batal</button>
@@ -149,7 +163,7 @@
 </div>
 
 {{-- Modal: Edit Pekerjaan (Work Item) --}}
-<div x-data="{ open: false, item: { id: 0, name: '', budget_jasa: 0, progress: 0, progress_percent: 0 } }" x-show="open"
+<div x-data="{ open: false, item: { id: 0, name: '', budget_jasa: 0, progress: 0, progress_percent: 0, rab_status: 'rab_awal', rab_note: '' } }" x-show="open"
     @open-modal.window="if ($event.detail === 'edit-workitem-modal') open = true"
     @edit-workitem.window="item = $event.detail" @edit-work-item.window="item = $event.detail"
     @close-modal.window="open = false" @keydown.escape.window="open = false"
@@ -185,6 +199,20 @@
                         class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 font-bold">
                     <input type="hidden" name="progress" :value="item.progress_percent ?? item.progress ?? 0">
                 </div>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Status Kesepakatan RAB</label>
+                <select name="rab_status" x-init="$watch('item', v => $el.value = v.rab_status || 'rab_awal')"
+                    class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white font-medium">
+                    <option value="rab_awal">Standard RAB (Awal)</option>
+                    <option value="belum_disepakati">⏳ Belum Disepakati RAB (Dikerjakan Dulu)</option>
+                    <option value="pekerjaan_tambahan">➕ Pekerjaan Tambahan (Addendum)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Catatan Status (Opsional)</label>
+                <input type="text" name="rab_note" :value="item.rab_note || ''" placeholder="Contoh: Dikerjakan dulu atas instruksi owner"
+                    class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500">
             </div>
             <div class="flex items-center gap-3 pt-2 border-t border-slate-100">
                 <button type="button" @click="open = false"

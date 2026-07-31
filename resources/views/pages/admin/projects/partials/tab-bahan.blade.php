@@ -215,7 +215,18 @@
                                         @endphp
                                         <tr class="hover:bg-slate-50/70 transition-colors group">
                                             <td class="px-4 py-3 font-semibold text-slate-800 min-w-[150px]">
-                                                <div>{{ $mat->name }}</div>
+                                                <div class="flex items-center gap-1.5 flex-wrap">
+                                                    <span>{{ $mat->name }}</span>
+                                                    @if($mat->rab_status && $mat->rab_status !== 'rab_awal')
+                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-extrabold border {{ $mat->rabBadgeClass() }}"
+                                                            @if($mat->rab_note) title="{{ $mat->rab_note }}" @endif>
+                                                            {{ $mat->rabStatusLabel() }}
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                                @if($mat->rab_note && $mat->rab_status !== 'rab_awal')
+                                                    <div class="text-[10px] text-slate-500 font-normal italic mt-0.5">💬 {{ $mat->rab_note }}</div>
+                                                @endif
                                                 @if ($mat->catatan)
                                                     <div class="text-[10px] text-slate-400 font-normal italic truncate max-w-xs">{{ $mat->catatan }}</div>
                                                 @endif
@@ -262,7 +273,9 @@
                                                             unit_price: {{ $mat->unit_price }},
                                                             status_pembelian: '{{ $mat->status_pembelian }}',
                                                             bahan_terpakai: {{ $mat->bahan_terpakai }},
-                                                            catatan: '{{ addslashes($mat->catatan ?? '') }}'
+                                                            catatan: '{{ addslashes($mat->catatan ?? '') }}',
+                                                            rab_status: '{{ $mat->rab_status ?? 'rab_awal' }}',
+                                                            rab_note: '{{ addslashes($mat->rab_note ?? '') }}'
                                                         }); $dispatch('open-modal','edit-material-modal')"
                                                         class="text-slate-400 hover:text-emerald-600 p-1 rounded-lg hover:bg-emerald-50 transition-all"
                                                         title="Edit Bahan">

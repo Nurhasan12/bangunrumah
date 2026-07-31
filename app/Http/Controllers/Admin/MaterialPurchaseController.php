@@ -26,6 +26,8 @@ class MaterialPurchaseController extends Controller
             'toko'                 => 'nullable|string',
             'allocation_mode'      => 'required|in:otomatis,manual',
             'allocations'          => 'nullable|array',
+            'rab_status'           => 'nullable|in:rab_awal,belum_disepakati,pekerjaan_tambahan',
+            'rab_note'             => 'nullable|string',
         ]);
 
         $profitPerUnit = (int) ($v['profit_per_unit'] ?? 0);
@@ -33,8 +35,9 @@ class MaterialPurchaseController extends Controller
         $totalPriceWithProfit = (int) (($v['unit_price'] + $profitPerUnit) * $v['quantity']);
         $satuan = $v['satuan'] ?? $request->input('unit', 'pcs');
         $toko = $v['toko'] ?? $request->input('supplier');
+        $rabStatus = $v['rab_status'] ?? 'rab_awal';
 
-        DB::transaction(function () use ($project, $v, $totalPrice, $totalPriceWithProfit, $profitPerUnit, $satuan, $toko, $request) {
+        DB::transaction(function () use ($project, $v, $totalPrice, $totalPriceWithProfit, $profitPerUnit, $satuan, $toko, $rabStatus, $request) {
             $purchase = MaterialPurchase::create([
                 'project_id'              => $project->id,
                 'purchase_category_id'    => $v['purchase_category_id'] ?? null,
@@ -50,6 +53,8 @@ class MaterialPurchaseController extends Controller
                 'purpose'                 => $v['purpose'] ?? null,
                 'allocation_mode'         => $v['allocation_mode'],
                 'created_by'              => auth()->id(),
+                'rab_status'              => $rabStatus,
+                'rab_note'                => $v['rab_note'] ?? null,
             ]);
 
             $this->allocatePurchaseToMaterials($purchase, $project, $v['allocation_mode'], $request->input('allocations', []));
@@ -72,6 +77,8 @@ class MaterialPurchaseController extends Controller
             'toko'                 => 'nullable|string',
             'allocation_mode'      => 'required|in:otomatis,manual',
             'allocations'          => 'nullable|array',
+            'rab_status'           => 'nullable|in:rab_awal,belum_disepakati,pekerjaan_tambahan',
+            'rab_note'             => 'nullable|string',
         ]);
 
         $profitPerUnit = (int) ($v['profit_per_unit'] ?? 0);
@@ -79,8 +86,9 @@ class MaterialPurchaseController extends Controller
         $totalPriceWithProfit = (int) (($v['unit_price'] + $profitPerUnit) * $v['quantity']);
         $satuan = $v['satuan'] ?? $request->input('unit', 'pcs');
         $toko = $v['toko'] ?? $request->input('supplier');
+        $rabStatus = $v['rab_status'] ?? 'rab_awal';
 
-        DB::transaction(function () use ($project, $purchase, $v, $totalPrice, $totalPriceWithProfit, $profitPerUnit, $satuan, $toko, $request) {
+        DB::transaction(function () use ($project, $purchase, $v, $totalPrice, $totalPriceWithProfit, $profitPerUnit, $satuan, $toko, $rabStatus, $request) {
             // Revert previous allocations
             $this->rollbackPurchaseAllocations($purchase);
 
@@ -98,6 +106,8 @@ class MaterialPurchaseController extends Controller
                 'toko'                    => $toko,
                 'purpose'                 => $v['purpose'] ?? null,
                 'allocation_mode'         => $v['allocation_mode'],
+                'rab_status'              => $rabStatus,
+                'rab_note'                => $v['rab_note'] ?? null,
             ]);
 
             // Apply new allocations

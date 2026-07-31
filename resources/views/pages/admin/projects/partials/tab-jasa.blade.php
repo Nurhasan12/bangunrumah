@@ -166,7 +166,19 @@
                                         @endphp
                                         <tr class="hover:bg-slate-50/70 transition-colors group {{ $rowBg }}">
                                             <td class="px-4 py-3 font-medium text-slate-800 min-w-[140px]">
-                                                {{ $item->name }}</td>
+                                                <div class="flex items-center gap-1.5 flex-wrap">
+                                                    <span>{{ $item->name }}</span>
+                                                    @if($item->rab_status && $item->rab_status !== 'rab_awal')
+                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-extrabold border {{ $item->rabBadgeClass() }}"
+                                                            @if($item->rab_note) title="{{ $item->rab_note }}" @endif>
+                                                            {{ $item->rabStatusLabel() }}
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                                @if($item->rab_note && $item->rab_status !== 'rab_awal')
+                                                    <div class="text-[10px] text-slate-500 font-normal italic mt-0.5">💬 {{ $item->rab_note }}</div>
+                                                @endif
+                                            </td>
                                             <td
                                                 class="px-3 py-3 text-right font-medium text-slate-700 whitespace-nowrap">
                                                 Rp
@@ -205,7 +217,9 @@
                                                     progress_percent: {{ $item->progress_percent }},
                                                     jasa_terpakai: {{ $item->jasa_terpakai }},
                                                     detail_tahapan: '{{ addslashes($item->detail_tahapan ?? '') }}',
-                                                    catatan: '{{ addslashes($item->catatan ?? '') }}'
+                                                    catatan: '{{ addslashes($item->catatan ?? '') }}',
+                                                    rab_status: '{{ $item->rab_status ?? 'rab_awal' }}',
+                                                    rab_note: '{{ addslashes($item->rab_note ?? '') }}'
                                                 }); $dispatch('open-modal','edit-workitem-modal')"
                                                         class="text-slate-400 hover:text-primary-600 p-1.5 rounded-lg hover:bg-primary-50 transition-all"
                                                         title="Edit">

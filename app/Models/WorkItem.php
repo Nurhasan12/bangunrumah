@@ -13,6 +13,7 @@ class WorkItem extends Model
     protected $fillable = [
         'category_id', 'name', 'budget_jasa', 'status',
         'progress_percent', 'detail_tahapan', 'jasa_terpakai', 'catatan', 'sort_order',
+        'rab_status', 'rab_note',
     ];
 
     protected $casts = [
@@ -20,6 +21,24 @@ class WorkItem extends Model
         'jasa_terpakai'   => 'integer',
         'progress_percent' => 'integer',
     ];
+
+    public function rabStatusLabel(): ?string
+    {
+        return match ($this->rab_status) {
+            'belum_disepakati'   => '⏳ Belum Disepakati RAB',
+            'pekerjaan_tambahan'  => '➕ Pekerjaan Tambahan',
+            default              => null,
+        };
+    }
+
+    public function rabBadgeClass(): ?string
+    {
+        return match ($this->rab_status) {
+            'belum_disepakati'   => 'bg-amber-100 text-amber-900 border-amber-300',
+            'pekerjaan_tambahan'  => 'bg-blue-100 text-blue-900 border-blue-300',
+            default              => null,
+        };
+    }
 
     public function category()
     {

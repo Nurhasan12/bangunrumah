@@ -201,7 +201,18 @@
                                         @endif
                                     </td>
                                     <td class="px-3 py-3.5 font-bold text-slate-800">
-                                        {{ $p->item_name }}
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span>{{ $p->item_name }}</span>
+                                            @if($p->rab_status && $p->rab_status !== 'rab_awal')
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-extrabold border {{ $p->rabBadgeClass() }}"
+                                                    @if($p->rab_note) title="{{ $p->rab_note }}" @endif>
+                                                    {{ $p->rabStatusLabel() }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                        @if($p->rab_note && $p->rab_status !== 'rab_awal')
+                                            <div class="text-[10px] text-slate-500 font-normal italic mt-0.5">💬 {{ $p->rab_note }}</div>
+                                        @endif
                                     </td>
                                     <td class="px-3 py-3.5 text-right font-medium text-slate-600 whitespace-nowrap">
                                         Rp {{ number_format($p->unit_price) }}
@@ -279,7 +290,9 @@
                                                     total_price_with_profit: {{ $p->grossTotal() }},
                                                     purpose: '{{ addslashes($p->purpose ?? '') }}',
                                                     allocation_mode: '{{ $p->allocation_mode }}',
-                                                    allocations: {{ json_encode($allocMap) }}
+                                                    allocations: {{ json_encode($allocMap) }},
+                                                    rab_status: '{{ $p->rab_status ?? 'rab_awal' }}',
+                                                    rab_note: '{{ addslashes($p->rab_note ?? '') }}'
                                                 })"
                                                 class="text-slate-400 hover:text-emerald-600 p-1.5 rounded-xl hover:bg-emerald-50 transition-all border border-slate-200 bg-white"
                                                 title="Edit Transaksi">

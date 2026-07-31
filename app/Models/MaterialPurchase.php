@@ -25,7 +25,27 @@ class MaterialPurchase extends Model
         'purpose',
         'allocation_mode',
         'created_by',
+        'rab_status',
+        'rab_note',
     ];
+
+    public function rabStatusLabel(): ?string
+    {
+        return match ($this->rab_status) {
+            'belum_disepakati'   => '⏳ Belum Disepakati RAB',
+            'pekerjaan_tambahan'  => '➕ Belanja Tambahan',
+            default              => null,
+        };
+    }
+
+    public function rabBadgeClass(): ?string
+    {
+        return match ($this->rab_status) {
+            'belum_disepakati'   => 'bg-amber-100 text-amber-900 border-amber-300',
+            'pekerjaan_tambahan'  => 'bg-blue-100 text-blue-900 border-blue-300',
+            default              => null,
+        };
+    }
 
     protected $casts = [
         'purchase_date'           => 'date',

@@ -21,11 +21,30 @@ class MaterialController extends Controller
             'profit_per_unit'  => 'nullable|integer|min:0',
             'status_pembelian' => 'required|in:belum_beli,sebagian,lengkap',
             'bahan_terpakai'   => 'nullable|numeric|min:0',
+            'uang_terpakai_rp' => 'nullable|numeric|min:0',
             'catatan'          => 'nullable|string',
+            'rab_status'       => 'nullable|in:rab_awal,belum_disepakati,pekerjaan_tambahan',
+            'rab_note'         => 'nullable|string',
         ]);
-        $v['bahan_terpakai']  = $v['bahan_terpakai'] ?? 0;
+
+        $unitPrice = $v['unit_price'];
+
+        // Smart Conversion: Uang Terpakai (Rp) to Volume Terpakai
+        if ($request->filled('uang_terpakai_rp')) {
+            $uangRp = (float) $request->input('uang_terpakai_rp');
+            $v['bahan_terpakai'] = $unitPrice > 0 ? round($uangRp / $unitPrice, 4) : 0;
+        } else {
+            $val = (float) ($v['bahan_terpakai'] ?? 0);
+            if ($unitPrice > 0 && $val > ($v['volume'] * 2) && $val >= 1000) {
+                $v['bahan_terpakai'] = round($val / $unitPrice, 4);
+            } else {
+                $v['bahan_terpakai'] = $val;
+            }
+        }
+
         $v['profit_per_unit'] = $v['profit_per_unit'] ?? 0;
         $v['work_item_id']    = $v['work_item_id'] ?: null;
+        $v['rab_status']      = $v['rab_status'] ?? 'rab_awal';
 
         Material::create($v);
 
@@ -44,9 +63,27 @@ class MaterialController extends Controller
             'profit_per_unit'  => 'nullable|integer|min:0',
             'status_pembelian' => 'required|in:belum_beli,sebagian,lengkap',
             'bahan_terpakai'   => 'nullable|numeric|min:0',
+            'uang_terpakai_rp' => 'nullable|numeric|min:0',
             'catatan'          => 'nullable|string',
+            'rab_status'       => 'nullable|in:rab_awal,belum_disepakati,pekerjaan_tambahan',
+            'rab_note'         => 'nullable|string',
         ]);
-        $v['bahan_terpakai']  = $v['bahan_terpakai'] ?? 0;
+
+        $unitPrice = $v['unit_price'];
+
+        // Smart Conversion: Uang Terpakai (Rp) to Volume Terpakai
+        if ($request->filled('uang_terpakai_rp')) {
+            $uangRp = (float) $request->input('uang_terpakai_rp');
+            $v['bahan_terpakai'] = $unitPrice > 0 ? round($uangRp / $unitPrice, 4) : 0;
+        } else {
+            $val = (float) ($v['bahan_terpakai'] ?? 0);
+            if ($unitPrice > 0 && $val > ($v['volume'] * 2) && $val >= 1000) {
+                $v['bahan_terpakai'] = round($val / $unitPrice, 4);
+            } else {
+                $v['bahan_terpakai'] = $val;
+            }
+        }
+
         $v['profit_per_unit'] = $v['profit_per_unit'] ?? 0;
         $v['work_item_id']    = $v['work_item_id'] ?: null;
 

@@ -193,6 +193,23 @@
                     </div>
                 </div>
 
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Status Kesepakatan RAB</label>
+                        <select name="rab_status" x-model="rabStatus"
+                            class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 bg-white font-medium">
+                            <option value="rab_awal">Standard RAB (Awal)</option>
+                            <option value="belum_disepakati">⏳ Belum Disepakati RAB (Dibelikan Dulu)</option>
+                            <option value="pekerjaan_tambahan">➕ Belanja Tambahan (Addendum)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Status (Opsional)</label>
+                        <input type="text" name="rab_note" x-model="rabNote" placeholder="Contoh: Belanja mendesak instruksi owner"
+                            class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
                 {{-- Mode Selector Cards --}}
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Pilih Mode
@@ -398,6 +415,8 @@
         quantity = $event.detail.quantity;
         unit = $event.detail.satuan || $event.detail.unit || '';
         supplier = $event.detail.toko || $event.detail.supplier || '';
+        rabStatus = $event.detail.rab_status || 'rab_awal';
+        rabNote = $event.detail.rab_note || '';
         open = true;
     "
     @close-modal.window="open = false" @keydown.escape.window="open = false"
@@ -523,6 +542,23 @@
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Toko / Supplier</label>
                         <input type="text" name="toko" x-model="supplier"
+                            class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-amber-400">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Status Kesepakatan RAB</label>
+                        <select name="rab_status" x-model="rabStatus"
+                            class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-amber-400 bg-white font-medium">
+                            <option value="rab_awal">Standard RAB (Awal)</option>
+                            <option value="belum_disepakati">⏳ Belum Disepakati RAB (Dibelikan Dulu)</option>
+                            <option value="pekerjaan_tambahan">➕ Belanja Tambahan (Addendum)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Status (Opsional)</label>
+                        <input type="text" name="rab_note" x-model="rabNote" placeholder="Contoh: Belanja mendesak instruksi owner"
                             class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-amber-400">
                     </div>
                 </div>
@@ -777,3 +813,120 @@
         </div>
     </div>
 </div>
+
+{{-- Modal: Kelola Kategori Pembelian Material --}}
+<div x-data="{ open: false }" x-show="open"
+    @open-modal.window="if ($event.detail === 'manage-purchase-categories-modal') open = true"
+    @close-modal.window="open = false" @keydown.escape.window="open = false"
+    class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" x-cloak>
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200 overflow-hidden max-h-[85vh] flex flex-col"
+        @click.stop>
+        {{-- Header --}}
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-emerald-50 to-slate-50 shrink-0">
+            <div>
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="tags" class="w-4 h-4 text-emerald-600"></i>
+                    Kelola Kategori Pembelian Material
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Tambah, ubah, atau hapus kategori untuk pengelompokan transaksi belanja bahan.</p>
+            </div>
+            <button @click="open = false" type="button"
+                class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-all">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <div class="p-6 overflow-y-auto space-y-5 flex-1">
+            {{-- Form Tambah Kategori Baru --}}
+            <form action="{{ route('admin.projects.purchase-categories.store', $project) }}" method="POST" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                @csrf
+                <div class="text-xs font-bold text-slate-700 flex items-center justify-between">
+                    <span>➕ Tambah Kategori Baru</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="text" name="name" required placeholder="Nama Kategori (mis. Semen & Pasir)"
+                        class="flex-1 rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white font-medium">
+                    <button type="submit"
+                        class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all shadow-xs shrink-0">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Simpan
+                    </button>
+                </div>
+            </form>
+
+            @php
+                $existingCategories = $project->purchaseCategories()->withCount('purchases')->get();
+            @endphp
+
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Daftar Kategori ({{ $existingCategories->count() }})</h4>
+                    <form action="{{ route('admin.projects.purchase-categories.seed-defaults', $project) }}" method="POST">
+                        @csrf
+                        <button type="submit" 
+                            class="text-[11px] text-emerald-700 hover:text-emerald-800 font-bold bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 transition-all">
+                            ✨ Isi Kategori Standar
+                        </button>
+                    </form>
+                </div>
+
+                @if ($existingCategories->isEmpty())
+                    <div class="text-center py-8 border border-dashed border-slate-200 rounded-xl">
+                        <i data-lucide="tag" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+                        <p class="text-xs font-semibold text-slate-600">Belum ada kategori pembelian</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Gunakan form di atas atau klik "Isi Kategori Standar" untuk memasukkan kategori umum.</p>
+                    </div>
+                @else
+                    <div class="space-y-2">
+                        @foreach ($existingCategories as $cat)
+                            <div x-data="{ editing: false, editName: '{{ addslashes($cat->name) }}' }" class="p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between gap-3 hover:border-slate-300 transition-all">
+                                <div x-show="!editing" class="flex items-center justify-between w-full">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+                                        <span class="text-xs font-bold text-slate-800">{{ $cat->name }}</span>
+                                        <span class="text-[10px] text-slate-400 font-medium">({{ $cat->purchases_count }} transaksi)</span>
+                                    </div>
+
+                                    <div class="flex items-center gap-1">
+                                        <button type="button" @click="editing = true"
+                                            class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition-all" title="Edit Kategori">
+                                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        <form action="{{ route('admin.projects.purchase-categories.destroy', [$project, $cat]) }}" method="POST"
+                                            onsubmit="return confirm('Apakah Anda yakin ingin menghapus kategori {{ addslashes($cat->name) }}? Transaksi dengan kategori ini akan diubah menjadi Tanpa Kategori.')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-slate-100 transition-all" title="Hapus Kategori">
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+
+                                <form x-show="editing" x-cloak action="{{ route('admin.projects.purchase-categories.update', [$project, $cat]) }}" method="POST" class="flex items-center gap-2 w-full">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="text" name="name" x-model="editName" required
+                                        class="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg transition shrink-0">
+                                        Simpan
+                                    </button>
+                                    <button type="button" @click="editing = false; editName = '{{ addslashes($cat->name) }}'" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition shrink-0">
+                                        Batal
+                                    </button>
+                                </form>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+            <button type="button" @click="open = false"
+                class="px-5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-xl transition-all">
+                Tutup
+            </button>
+        </div>
+    </div>
+</div>
+
