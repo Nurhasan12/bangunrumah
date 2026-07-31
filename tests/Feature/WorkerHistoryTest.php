@@ -21,6 +21,7 @@ test('updating worker jabatan and rate logs worker history', function () {
             'name' => 'Tukang Joko',
             'phone' => '08123456789',
             'jabatan' => 'tukang',
+            'salary_type' => 'harian',
             'daily_rate' => 150000,
             'is_active' => 1,
         ]);

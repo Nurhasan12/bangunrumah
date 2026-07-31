@@ -87,7 +87,7 @@ class WorkerController extends Controller
                 $newLab = Worker::jabatanLabelFor($newJabatan);
                 $notesArr[] = "Jabatan: {$oldLab} ➔ {$newLab}";
 
-                if ($oldJabatan === 'kenek' && in_array($newJabatan, ['tukang', 'kepala_tukang'])) {
+                if (in_array($oldJabatan, ['kenek', 'laden']) && in_array($newJabatan, ['tukang', 'kepala_tukang'])) {
                     $changeType = 'promosi';
                 } elseif ($oldJabatan === 'tukang' && $newJabatan === 'kepala_tukang') {
                     $changeType = 'promosi';

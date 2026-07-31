@@ -162,6 +162,13 @@
                         class="w-4 h-4 shrink-0 transition-transform group-hover:scale-105"></i>
                     <span>Manajemen User</span>
                 </a>
+
+                <a href="{{ route('admin.landing.index') }}"
+                    class="group flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all {{ request()->routeIs('admin.landing.*') ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200' }}">
+                    <i data-lucide="globe"
+                        class="w-4 h-4 shrink-0 transition-transform group-hover:scale-105"></i>
+                    <span>Kelola Landing Page</span>
+                </a>
             @endif
 
             <div class="pt-4">

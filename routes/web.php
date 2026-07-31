@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\KasbonController;
 use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\MaterialPurchaseController;
 use App\Http\Controllers\Admin\PurchaseCategoryController;
+use App\Http\Controllers\Admin\LandingAdminController;
 use App\Http\Controllers\Admin\UserController;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
@@ -35,6 +36,30 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // User management (admin only — checked in controller)
         Route::post('users/self', [UserController::class, 'updateSelf'])->name('users.update-self');
         Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
+
+        // Landing Page Management (admin only)
+        Route::get('landing',                            [LandingAdminController::class, 'index'])->name('landing.index');
+        Route::post('landing/settings',                  [LandingAdminController::class, 'updateSettings'])->name('landing.settings.update');
+        Route::post('landing/services',                  [LandingAdminController::class, 'storeService'])->name('landing.services.store');
+        Route::put('landing/services/{service}',         [LandingAdminController::class, 'updateService'])->name('landing.services.update');
+        Route::delete('landing/services/{service}',      [LandingAdminController::class, 'destroyService'])->name('landing.services.destroy');
+
+        Route::post('landing/features',                  [LandingAdminController::class, 'storeFeature'])->name('landing.features.store');
+        Route::put('landing/features/{feature}',         [LandingAdminController::class, 'updateFeature'])->name('landing.features.update');
+        Route::delete('landing/features/{feature}',      [LandingAdminController::class, 'destroyFeature'])->name('landing.features.destroy');
+
+        Route::post('landing/portfolios',                [LandingAdminController::class, 'storePortfolio'])->name('landing.portfolios.store');
+        Route::put('landing/portfolios/{portfolio}',     [LandingAdminController::class, 'updatePortfolio'])->name('landing.portfolios.update');
+        Route::delete('landing/portfolios/{portfolio}',  [LandingAdminController::class, 'destroyPortfolio'])->name('landing.portfolios.destroy');
+
+        Route::post('landing/testimonials',              [LandingAdminController::class, 'storeTestimonial'])->name('landing.testimonials.store');
+        Route::put('landing/testimonials/{testimonial}',  [LandingAdminController::class, 'updateTestimonial'])->name('landing.testimonials.update');
+        Route::delete('landing/testimonials/{testimonial}',[LandingAdminController::class, 'destroyTestimonial'])->name('landing.testimonials.destroy');
+
+        Route::post('landing/faqs',                      [LandingAdminController::class, 'storeFaq'])->name('landing.faqs.store');
+        Route::put('landing/faqs/{faq}',                 [LandingAdminController::class, 'updateFaq'])->name('landing.faqs.update');
+        Route::delete('landing/faqs/{faq}',              [LandingAdminController::class, 'destroyFaq'])->name('landing.faqs.destroy');
+
 
         Route::prefix('projects/{project}')->name('projects.')->group(function () {
             // Kategori

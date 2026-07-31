@@ -14,6 +14,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <script>
         tailwind.config = {
@@ -23,6 +24,16 @@
                         sans: ['Inter', 'sans-serif'],
                     },
                     colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        },
                         primary: {
                             50: '#eef2ff',
                             100: '#e0e7ff',
@@ -142,6 +153,13 @@
                         class="w-4 h-4 shrink-0 transition-transform group-hover:scale-105"></i>
                     <span>Manajemen User</span>
                 </a>
+
+                <a href="{{ route('admin.landing.index') }}"
+                    class="group flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all {{ request()->routeIs('admin.landing.*') ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200' }}">
+                    <i data-lucide="globe"
+                        class="w-4 h-4 shrink-0 transition-transform group-hover:scale-105"></i>
+                    <span>Kelola Landing Page</span>
+                </a>
             @endif
 
             <div class="pt-4">
@@ -219,7 +237,8 @@
                 </div>
             @endif
 
-            {{ $slot }}
+            {{ $slot ?? '' }}
+            @yield('content')
         </main>
 
         <footer class="border-t border-slate-200/80 px-6 py-3.5 text-center text-[11px] text-slate-400 bg-white">
@@ -232,7 +251,109 @@
             if (window.lucide) {
                 lucide.createIcons();
             }
+
+            @if (session('success'))
+                if (window.Swal) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil!',
+                        text: "{{ addslashes(session('success')) }}",
+                        confirmButtonColor: '#059669',
+                        confirmButtonText: 'OK',
+                        customClass: {
+                            popup: 'rounded-2xl',
+                            confirmButton: 'px-5 py-2.5 rounded-xl font-bold text-xs'
+                        }
+                    });
+                }
+            @endif
+
+            @if (session('error'))
+                if (window.Swal) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Terjadi Kesalahan',
+                        text: "{{ addslashes(session('error')) }}",
+                        confirmButtonColor: '#e11d48',
+                        confirmButtonText: 'OK',
+                        customClass: {
+                            popup: 'rounded-2xl',
+                            confirmButton: 'px-5 py-2.5 rounded-xl font-bold text-xs'
+                        }
+                    });
+                }
+            @endif
+
+            @if ($errors->any())
+                if (window.Swal) {
+                    let errorList = [
+                        @foreach ($errors->all() as $err)
+                            "{{ addslashes($err) }}",
+                        @endforeach
+                    ];
+                    
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Menyimpan Data',
+                        html: '<div class="text-left text-xs text-slate-700 space-y-1.5 mt-2 bg-rose-50 p-3 rounded-xl border border-rose-200"><ul class="list-disc list-inside font-semibold space-y-1 text-rose-800">' +
+                            errorList.map(msg => '<li>' + msg + '</li>').join('') +
+                            '</ul></div>',
+                        confirmButtonColor: '#e11d48',
+                        confirmButtonText: 'Tutup & Perbaiki',
+                        customClass: {
+                            popup: 'rounded-2xl',
+                            confirmButton: 'px-5 py-2.5 rounded-xl font-bold text-xs'
+                        }
+                    });
+                }
+            @endif
         });
+
+        // Global Form Interceptor for native confirm(...) to upgrade to SweetAlert2
+        document.addEventListener('submit', function(e) {
+            const form = e.target;
+            const onsubmitAttr = form.getAttribute('onsubmit');
+
+            if (onsubmitAttr && onsubmitAttr.includes('confirm(')) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+
+                let match = onsubmitAttr.match(/confirm\((['"])(.*?)\1\)/);
+                let msg = match ? match[2] : 'Apakah Anda yakin ingin menghapus data ini?';
+
+                form.removeAttribute('onsubmit');
+
+                if (window.Swal) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Konfirmasi Hapus Data',
+                        html: `<div class="text-xs font-semibold text-slate-700 leading-relaxed mt-1">${msg}</div>`,
+                        showCancelButton: true,
+                        confirmButtonText: 'Ya, Hapus Data',
+                        cancelButtonText: 'Batal',
+                        confirmButtonColor: '#dc2626',
+                        cancelButtonColor: '#64748b',
+                        customClass: {
+                            popup: 'rounded-2xl shadow-2xl border border-slate-200 text-center p-6',
+                            confirmButton: 'px-5 py-2.5 rounded-xl font-extrabold text-xs shadow-md shadow-rose-200 cursor-pointer',
+                            cancelButton: 'px-5 py-2.5 rounded-xl font-bold text-xs cursor-pointer'
+                        }
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            form.submit();
+                        } else {
+                            form.setAttribute('onsubmit', onsubmitAttr);
+                        }
+                    });
+                } else {
+                    if (window.confirm(msg)) {
+                        form.submit();
+                    } else {
+                        form.setAttribute('onsubmit', onsubmitAttr);
+                    }
+                }
+            }
+        }, true);
     </script>
 </body>
 

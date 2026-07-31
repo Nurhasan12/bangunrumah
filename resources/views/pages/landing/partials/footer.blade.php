@@ -12,7 +12,7 @@
                             class="text-brand-500">.biz.id</span></span>
                 </div>
                 <p class="text-slate-400 text-xs leading-relaxed max-w-sm">
-                    Jasa spesialis kontruksi rumah tinggal, renovasi total, dan perbaikan terpercaya dengan tukang
+                    Jasa spesialis konstruksi rumah tinggal, renovasi total, dan perbaikan terpercaya dengan tukang
                     berpengalaman & transparansi keuangan terjamin.
                 </p>
             </div>
@@ -20,25 +20,22 @@
                 <h4 class="text-white font-bold mb-3 uppercase tracking-wider text-[11px]">Layanan Kami</h4>
                 <ul class="space-y-2 text-slate-400">
                     <li><a href="#layanan" class="hover:text-white transition-colors">Bangun Rumah Baru</a></li>
-                    <li><a href="#layanan" class="hover:text-white transition-colors">Renovasi Total & Tingkat</a>
-                    </li>
-                    <li><a href="#layanan" class="hover:text-white transition-colors">Perbaikan &
-                            Waterproofing</a></li>
-                    <li><a href="#keunggulan" class="hover:text-white transition-colors">Transparansi RAB</a>
-                    </li>
+                    <li><a href="#layanan" class="hover:text-white transition-colors">Renovasi Total & Tingkat</a></li>
+                    <li><a href="#layanan" class="hover:text-white transition-colors">Perbaikan & Maintenance</a></li>
+                    <li><a href="#keunggulan" class="hover:text-white transition-colors">Transparansi RAB</a></li>
                 </ul>
             </div>
             <div>
                 <h4 class="text-white font-bold mb-3 uppercase tracking-wider text-[11px]">Kontak & Area</h4>
                 <ul class="space-y-2 text-slate-400">
                     <li class="flex items-center gap-2">
-                        <i data-lucide="map-pin" class="w-4 h-4 text-brand-500"></i> Jabodetabek & Bandung
+                        <i data-lucide="map-pin" class="w-4 h-4 text-brand-500"></i> {{ $settings['company_address'] ?? 'Jabodetabek & Bandung' }}
                     </li>
                     <li class="flex items-center gap-2">
-                        <i data-lucide="phone" class="w-4 h-4 text-brand-500"></i> +62 858-8283-5513
+                        <i data-lucide="phone" class="w-4 h-4 text-brand-500"></i> +{{ $settings['whatsapp_number'] ?? '6285882835513' }}
                     </li>
                     <li class="flex items-center gap-2">
-                        <i data-lucide="mail" class="w-4 h-4 text-brand-500"></i> [EMAIL_ADDRESS]
+                        <i data-lucide="mail" class="w-4 h-4 text-brand-500"></i> {{ $settings['company_email'] ?? 'halo@bangunrumah.biz.id' }}
                     </li>
                 </ul>
             </div>

@@ -57,11 +57,11 @@ test('user can seed default purchase categories', function () {
     $response->assertRedirect();
     $this->assertDatabaseHas('purchase_categories', [
         'project_id' => $this->project->id,
-        'name' => 'Semen & Pasir',
+        'name' => 'Semen',
     ]);
     $this->assertDatabaseHas('purchase_categories', [
         'project_id' => $this->project->id,
-        'name' => 'Finishing & Cat',
+        'name' => 'Alat Kerja & Operasional',
     ]);
 });
 
