@@ -39,6 +39,37 @@
 
     {{-- SUBTAB 1: DAFTAR PEKERJAAN JASA --}}
     <div x-show="jasaSubtab === 'daftar'" class="space-y-4">
+        @php
+            $allWorkItems = $project->workCategories->flatMap->workItems;
+            $totalJasaBudget = $allWorkItems->sum('budget_jasa');
+            $totalJasaTerpakai = $project->totalJasaTerpakai();
+            $sisaJasaBudget = $totalJasaBudget - $totalJasaTerpakai;
+            $totalDanaCairJasa = $project->totalDanaCairJasa();
+        @endphp
+
+        {{-- 4 Cards Summary Finansial Jasa --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
+                <div class="text-[11px] font-semibold text-slate-500">Total Anggaran Jasa (RAB)</div>
+                <div class="text-base font-extrabold text-slate-800 mt-0.5">Rp {{ number_format($totalJasaBudget) }}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">Total Rincian Item Pekerjaan</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-blue-200 bg-blue-50/30 shadow-2xs">
+                <div class="text-[11px] font-semibold text-blue-700">Dana Cair Jasa (Owner)</div>
+                <div class="text-base font-extrabold text-blue-800 mt-0.5">Rp {{ number_format($totalDanaCairJasa) }}</div>
+                <div class="text-[10px] text-blue-600/80 mt-0.5">Termin masuk khusus jasa</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-indigo-200 bg-indigo-50/30 shadow-2xs">
+                <div class="text-[11px] font-semibold text-indigo-700">Total Jasa Terpakai</div>
+                <div class="text-base font-extrabold text-indigo-800 mt-0.5">Rp {{ number_format($totalJasaTerpakai) }}</div>
+                <div class="text-[10px] text-indigo-600/80 mt-0.5">Realisasi upah & progress fisik</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/30 shadow-2xs">
+                <div class="text-[11px] font-semibold text-emerald-700">Sisa Anggaran Jasa (RAB)</div>
+                <div class="text-base font-extrabold {{ $sisaJasaBudget >= 0 ? 'text-emerald-800' : 'text-rose-600' }} mt-0.5">Rp {{ number_format($sisaJasaBudget) }}</div>
+                <div class="text-[10px] text-emerald-600/80 mt-0.5">Sisa alokasi RAB Jasa</div>
+            </div>
+        </div>
         @forelse($project->workCategories->sortBy('sort_order') as $category)
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden"
                 x-data="{ open: true }">
