@@ -69,6 +69,6 @@ class WorkCategory extends Model
     // Total bahan terpakai kategori ini
     public function totalBahanTerpakai(): int
     {
-        return $this->materials->sum(fn($m) => (int) ($m->bahan_terpakai * $m->unit_price));
+        return $this->materials->sum(fn($m) => $m->totalUangTerpakai());
     }
 }

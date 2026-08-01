@@ -11,9 +11,19 @@ class Material extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'category_id', 'work_item_id', 'name', 'unit', 'volume', 'unit_price', 'profit_per_unit',
-        'status_pembelian', 'bahan_terpakai', 'catatan', 'sort_order',
-        'rab_status', 'rab_note',
+        'category_id',
+        'work_item_id',
+        'name',
+        'unit',
+        'volume',
+        'unit_price',
+        'profit_per_unit',
+        'status_pembelian',
+        'bahan_terpakai',
+        'catatan',
+        'sort_order',
+        'rab_status',
+        'rab_note',
     ];
 
     protected $casts = [
@@ -26,8 +36,8 @@ class Material extends Model
     public function rabStatusLabel(): ?string
     {
         return match ($this->rab_status) {
-            'belum_disepakati'   => '⏳ Belum Disepakati RAB',
-            'pekerjaan_tambahan'  => '➕ Bahan Tambahan',
+            'belum_dianggarkan'   => '⏳ Belum Dianggarkan',
+            'pekerjaan_tambahan'  => '➕ Pekerjaan Tambahan',
             default              => null,
         };
     }
@@ -35,7 +45,7 @@ class Material extends Model
     public function rabBadgeClass(): ?string
     {
         return match ($this->rab_status) {
-            'belum_disepakati'   => 'bg-amber-100 text-amber-900 border-amber-300',
+            'belum_dianggarkan'   => 'bg-amber-100 text-amber-900 border-amber-300',
             'pekerjaan_tambahan'  => 'bg-blue-100 text-blue-900 border-blue-300',
             default              => null,
         };
@@ -51,6 +61,11 @@ class Material extends Model
         return $this->belongsTo(WorkItem::class, 'work_item_id');
     }
 
+    public function allocations()
+    {
+        return $this->hasMany(MaterialPurchaseAllocation::class, 'material_id');
+    }
+
     public function totalAnggaran(): int
     {
         return (int) ($this->volume * $this->unit_price);
@@ -61,9 +76,22 @@ class Material extends Model
         return (int) ($this->volume * ($this->profit_per_unit ?? 0));
     }
 
+    public function totalUangTerpakai(): int
+    {
+        $allocSum = (int) ($this->relationLoaded('allocations')
+            ? $this->allocations->sum('amount')
+            : $this->allocations()->sum('amount'));
+
+        if ($allocSum > 0) {
+            return $allocSum;
+        }
+
+        return (int) round($this->bahan_terpakai * $this->unit_price);
+    }
+
     public function sisaDana(): int
     {
-        return $this->totalAnggaran() - (int) ($this->bahan_terpakai * $this->unit_price);
+        return $this->totalAnggaran() - $this->totalUangTerpakai();
     }
 
     public function statusLabel(): string

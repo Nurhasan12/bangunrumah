@@ -157,11 +157,19 @@ class Project extends Model
         return (int) $this->mandorWithdrawals()->where('fund_source', 'bahan')->sum('amount');
     }
 
+    public function totalKasbonKeluar(): int
+    {
+        if ($this->relationLoaded('kasbons')) {
+            return (int) $this->kasbons->sum('amount');
+        }
+        return (int) $this->kasbons()->sum('amount');
+    }
+
     public function totalPengeluaranReal(): int
     {
-        $bahan = (int) ($this->relationLoaded('materialPurchases')
-            ? $this->materialPurchases->sum(fn($p) => $p->grossTotal())
-            : $this->materialPurchases()->get()->sum(fn($p) => $p->grossTotal()));
+        $bahan = $this->totalBahanTerpakai();
+
+        $kasbon = $this->totalKasbonKeluar();
 
         $payroll = (int) PayrollDetail::whereHas('payroll', fn($q) => $q->where('project_id', $this->id))
             ->where('status', 'dibayar')
@@ -169,7 +177,7 @@ class Project extends Model
 
         $prive = $this->totalMandorWithdrawals();
 
-        return $bahan + $payroll + $prive;
+        return $bahan + $kasbon + $payroll + $prive;
     }
 
     public function sisaKasTangan(): int
@@ -198,7 +206,18 @@ class Project extends Model
             ? $this->workCategories
             : $this->workCategories()->with('workItems')->get();
 
-        return (int) $categories->flatMap(fn($cat) => $cat->workItems ?? collect())->sum('jasa_terpakai');
+        $fromWorkItems = (int) $categories->flatMap(fn($cat) => $cat->workItems ?? collect())->sum('jasa_terpakai');
+
+        $fromPaidPayrollGross = (int) PayrollDetail::whereHas('payroll', fn($q) => $q->where('project_id', $this->id))
+            ->where('status', 'dibayar')
+            ->sum('gross_amount');
+
+        $kasbonJasaAktif = (int) $this->kasbons()
+            ->where('fund_source', 'jasa')
+            ->get()
+            ->sum(fn($k) => $k->sisaKasbon());
+
+        return max($fromWorkItems, $fromPaidPayrollGross + $kasbonJasaAktif);
     }
 
     /** Total anggaran bahan dari database proyek (atau kalkulasi materials) */
@@ -218,18 +237,22 @@ class Project extends Model
     /** Total bahan terpakai / pengeluaran bahan (dalam Rp) */
     public function totalBahanTerpakai(): int
     {
-        $fromPurchases = (int) ($this->relationLoaded('materialPurchases')
-            ? $this->materialPurchases->sum(fn($p) => $p->grossTotal())
-            : $this->materialPurchases()->get()->sum(fn($p) => $p->grossTotal()));
+        $hasPurchases = $this->relationLoaded('materialPurchases')
+            ? $this->materialPurchases->isNotEmpty()
+            : $this->materialPurchases()->exists();
+
+        if ($hasPurchases) {
+            return (int) ($this->relationLoaded('materialPurchases')
+                ? $this->materialPurchases->sum(fn($p) => $p->grossTotal())
+                : $this->materialPurchases()->get()->sum(fn($p) => $p->grossTotal()));
+        }
 
         $categories = $this->relationLoaded('workCategories')
             ? $this->workCategories
             : $this->workCategories()->with('materials')->get();
 
-        $fromMaterials = (int) $categories->flatMap(fn($cat) => $cat->materials ?? collect())
+        return (int) $categories->flatMap(fn($cat) => $cat->materials ?? collect())
             ->sum(fn($m) => (int) ($m->bahan_terpakai * $m->unit_price));
-
-        return max($fromPurchases, $fromMaterials);
     }
 
     /** Sisa anggaran jasa setelah dikurangi terpakai & prive mandor jasa */

@@ -4,11 +4,13 @@
         $assignedWorkers = $project->projectWorkers->where('is_active', true);
         $initialAtts = [];
         $initialKasbonDeductions = [];
+        $initialGrosses = [];
         $initialOvertimes = [];
         $initialOvertimeRates = [];
         foreach ($weeklyGridData as $wId => $grid) {
             $initialAtts[$wId] = $grid['days_status'];
             $initialKasbonDeductions[$wId] = $grid['default_deduction'];
+            $initialGrosses[$wId] = $grid['gross_pay'];
             $initialOvertimes[$wId] = $grid['overtime_hours'] ?? [];
             $initialOvertimeRates[$wId] = $grid['overtime_rates'] ?? [];
         }
@@ -99,6 +101,7 @@
             x-data="{
                 atts: @js($initialAtts),
                 deductions: @js($initialKasbonDeductions),
+                grosses: @js($initialGrosses),
                 overtimes: @js($initialOvertimes),
                 overtimeRates: @js($initialOvertimeRates),
                 showOvertime: {}
@@ -191,14 +194,19 @@
                                         {{ $grid['total_days'] > 0 ? number_format($grid['total_days'], 1) . ' hr' : '-' }}
                                     </td>
 
-                                    {{-- Gross Pay --}}
-                                    <td class="px-3 py-3 text-right font-medium text-slate-700">
-                                        @if($w->isHarian())
-                                            {{ $grid['gross_pay'] > 0 ? 'Rp ' . number_format($grid['gross_pay']) : '-' }}
-                                        @else
-                                            <span class="text-indigo-600 font-semibold text-[11px]">Rp {{ number_format($w->fixed_salary ?? 0) }}</span>
-                                            <span class="block text-[9px] text-slate-400">Tarif Tetap</span>
-                                        @endif
+                                    {{-- Gross Pay (Editable Input) --}}
+                                    <td class="px-3 py-3 text-right">
+                                        <div class="space-y-0.5 inline-block text-right">
+                                            <input type="number" name="custom_gross[{{ $w->id }}]"
+                                                form="generate-payroll-form"
+                                                x-model.number="grosses['{{ $w->id }}']"
+                                                min="0" step="1000"
+                                                class="w-28 text-right rounded-xl border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary-500/20 shadow-2xs"
+                                                placeholder="Gaji Gross">
+                                            @if(!$w->isHarian())
+                                                <span class="block text-[9px] text-indigo-600 font-semibold text-right">Tarif {{ $w->salaryTypeLabel() }}</span>
+                                            @endif
+                                        </div>
                                     </td>
 
                                     {{-- Editable Kasbon Deduction --}}
@@ -221,7 +229,7 @@
 
                                     {{-- Net Pay --}}
                                     <td class="px-4 py-3 text-right font-bold text-emerald-700 text-xs sm:text-sm">
-                                        {{ $grid['net_pay'] > 0 ? 'Rp ' . number_format($grid['net_pay']) : '-' }}
+                                        <span x-text="'Rp ' + Math.max(0, ((grosses['{{ $w->id }}'] || 0) - (deductions['{{ $w->id }}'] || 0))).toLocaleString('id-ID')"></span>
                                     </td>
                                 </tr>
 

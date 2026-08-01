@@ -513,3 +513,224 @@
         </form>
     </div>
 </div>
+
+{{-- Modal: Edit Detail Gaji Pekerja (Gross, Kasbon, Potongan Lain) --}}
+<div x-data="{
+    open: false,
+    detailId: 0,
+    payrollId: 0,
+    workerName: '',
+    grossAmount: 0,
+    kasbonDeduction: 0,
+    otherDeduction: 0,
+    otherReason: '',
+    get netPay() {
+        return Math.max(0, (parseInt(this.grossAmount) || 0) - (parseInt(this.kasbonDeduction) || 0) - (parseInt(this.otherDeduction) || 0));
+    },
+    fmt(n) {
+        return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    }
+}" x-show="open"
+    @open-edit-detail-modal.window="
+        detailId = $event.detail.detailId;
+        payrollId = $event.detail.payrollId;
+        workerName = $event.detail.workerName;
+        grossAmount = $event.detail.grossAmount;
+        kasbonDeduction = $event.detail.kasbonDeduction;
+        otherDeduction = $event.detail.otherDeduction;
+        otherReason = $event.detail.otherReason || '';
+        open = true;
+    "
+    @close-modal.window="open = false" @keydown.escape.window="open = false"
+    class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" x-cloak>
+
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200 overflow-hidden flex flex-col" @click.stop>
+        {{-- Modal Header --}}
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
+            <div>
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-4 h-4 text-primary-600"></i>
+                    Edit Total Gaji: <span x-text="workerName" class="text-primary-700"></span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Sesuaikan Gaji Gross & potongan gaji pekerja secara fleksibel.
+                </p>
+            </div>
+            <button @click="open = false" type="button" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-all">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <form :action="`/admin/projects/{{ $project->id }}/payroll/${payrollId}/details/${detailId}`" method="POST" class="p-5 space-y-4">
+            @csrf @method('PUT')
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Gaji Gross (Total Beban Jasa) *</label>
+                <div class="relative">
+                    <span class="absolute left-3 top-2.5 text-xs text-slate-400 font-bold">Rp</span>
+                    <input type="number" name="gross_amount" x-model.number="grossAmount" required min="0" step="1000"
+                        class="w-full pl-9 pr-3 py-2 text-xs font-bold text-slate-900 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500">
+                </div>
+                <span class="text-[10px] text-slate-400">Total upah gross pekerja mingguan ini (Mandor/Tukang).</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Potongan Kasbon (Rp)</label>
+                    <input type="number" name="kasbon_deduction" x-model.number="kasbonDeduction" min="0" step="1000"
+                        class="w-full px-3 py-2 text-xs font-semibold text-red-600 rounded-xl border border-slate-200 focus:ring-2 focus:ring-red-500/20">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Potongan Lain (Rp)</label>
+                    <input type="number" name="other_deduction" x-model.number="otherDeduction" min="0" step="1000"
+                        class="w-full px-3 py-2 text-xs font-semibold text-rose-600 rounded-xl border border-slate-200 focus:ring-2 focus:ring-rose-500/20">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Alasan Potongan Lain (Opsional)</label>
+                <input type="text" name="other_deduction_reason" x-model="otherReason" placeholder="Cth: keterlambatan, kerusakan alat..."
+                    class="w-full px-3 py-2 text-xs text-slate-800 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary-500/20">
+            </div>
+
+            <div class="bg-emerald-50 rounded-xl p-3 border border-emerald-200 flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-800">Sisa Net Dibayar (Diterima):</span>
+                <span class="text-sm font-black text-emerald-700" x-text="fmt(netPay)"></span>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" @click="open = false" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-all">Batal</button>
+                <button type="submit" class="bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs px-5 py-2 rounded-xl transition-all shadow-xs flex items-center gap-1.5">
+                    <i data-lucide="save" class="w-4 h-4"></i> Simpan Perubahan Gaji
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Modal: Tambah Pembayaran / Gaji Extra (Non-Karyawan & Pekerja) --}}
+<div x-data="{
+    open: false,
+    payrollId: 0,
+    periodText: '',
+    mode: 'new',
+    workerId: '',
+    customName: '',
+    jabatan: 'Jasa / Non-Karyawan',
+    grossAmount: 0,
+    notes: '',
+    fmt(n) {
+        return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    }
+}" x-show="open"
+    @open-add-extra-payroll-modal.window="
+        payrollId = $event.detail.payrollId;
+        periodText = $event.detail.periodText;
+        mode = 'new';
+        workerId = '';
+        customName = '';
+        jabatan = 'Jasa / Non-Karyawan';
+        grossAmount = 0;
+        notes = '';
+        open = true;
+    "
+    @close-modal.window="open = false" @keydown.escape.window="open = false"
+    class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" x-cloak>
+
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200 overflow-hidden flex flex-col" @click.stop>
+        {{-- Modal Header --}}
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-indigo-50 to-slate-50 shrink-0">
+            <div>
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="user-plus" class="w-4 h-4 text-indigo-600"></i>
+                    Tambah Pembayaran / Jasa Extra
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Periode: <strong class="text-slate-800" x-text="periodText"></strong>
+                </p>
+            </div>
+            <button @click="open = false" type="button" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-all">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <form :action="`/admin/projects/{{ $project->id }}/payroll/${payrollId}/add-detail`" method="POST" class="p-5 space-y-4">
+            @csrf
+
+            {{-- Mode Selection --}}
+            <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Tipe Penerima Pembayaran *</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" @click="mode = 'new'; workerId = '';"
+                        :class="mode === 'new' ? 'border-indigo-500 bg-indigo-50/80 text-indigo-900 font-bold shadow-xs' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'"
+                        class="p-2.5 rounded-xl border text-xs text-left transition-all">
+                        ✨ Non-Karyawan / Jasa Luar
+                        <span class="block text-[10px] text-slate-500 font-normal mt-0.5">Arsitek, Sewa, Vendor 1-off</span>
+                    </button>
+                    <button type="button" @click="mode = 'existing'; customName = '';"
+                        :class="mode === 'existing' ? 'border-indigo-500 bg-indigo-50/80 text-indigo-900 font-bold shadow-xs' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'"
+                        class="p-2.5 rounded-xl border text-xs text-left transition-all">
+                        👷 Pekerja Terdaftar
+                        <span class="block text-[10px] text-slate-500 font-normal mt-0.5">Pilih dari daftar pekerja proyek</span>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Form Fields based on Mode --}}
+            <template x-if="mode === 'new'">
+                <div class="space-y-3 bg-indigo-50/40 p-3.5 rounded-xl border border-indigo-100">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Penerima / Vendor *</label>
+                        <input type="text" name="custom_name" x-model="customName" :required="mode === 'new'" placeholder="Cth: Budi - Jasa Gambar Arsitek"
+                            class="w-full px-3 py-2 text-xs font-semibold text-slate-900 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500/20 bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Jabatan / Kategori Jasa</label>
+                        <input type="text" name="jabatan" x-model="jabatan" placeholder="Cth: Arsitek / Jasa Gambar"
+                            class="w-full px-3 py-2 text-xs text-slate-800 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500/20 bg-white">
+                    </div>
+                </div>
+            </template>
+
+            <template x-if="mode === 'existing'">
+                <div class="bg-indigo-50/40 p-3.5 rounded-xl border border-indigo-100">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Pekerja Proyek *</label>
+                    <select name="worker_id" x-model="workerId" :required="mode === 'existing'"
+                        class="w-full px-3 py-2 text-xs font-semibold text-slate-900 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500/20 bg-white">
+                        <option value="">-- Pilih Pekerja --</option>
+                        @foreach($project->projectWorkers as $pw)
+                            @if($pw->worker)
+                                <option value="{{ $pw->worker->id }}">{{ $pw->worker->name }} ({{ $pw->worker->jabatanLabel() }})</option>
+                            @endif
+                        @endforeach
+                    </select>
+                </div>
+            </template>
+
+            {{-- Nominal Gaji Gross --}}
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nominal Pembayaran / Gaji Gross *</label>
+                <div class="relative">
+                    <span class="absolute left-3 top-2.5 text-xs text-slate-400 font-bold">Rp</span>
+                    <input type="number" name="gross_amount" x-model.number="grossAmount" required min="0" step="1000" placeholder="0"
+                        class="w-full pl-9 pr-3 py-2 text-xs font-bold text-slate-900 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                </div>
+                <span class="text-[10px] text-slate-400">Nominal yang akan dipotongkan ke Anggaran Jasa RAB saat dibayar.</span>
+            </div>
+
+            {{-- Catatan / Keterangan --}}
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan / Keterangan (Opsional)</label>
+                <input type="text" name="notes" x-model="notes" placeholder="Cth: Pembayaran 1-off denah & fasad rumah"
+                    class="w-full px-3 py-2 text-xs text-slate-800 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500/20">
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button type="button" @click="open = false" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-all">Batal</button>
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-5 py-2 rounded-xl transition-all shadow-xs flex items-center gap-1.5">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambahkan ke Payroll Periode Ini
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

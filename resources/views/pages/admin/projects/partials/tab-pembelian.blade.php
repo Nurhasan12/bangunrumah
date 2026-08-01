@@ -1,39 +1,96 @@
 {{-- ══════════════════════ TAB CATATAN PEMBELIAN BAHAN ══════════════════════ --}}
-<div x-show="tab==='pembelian'" x-cloak x-data="{ subtab: 'pencatatan', selectedCategory: 'all', showProfit: false }" class="space-y-5">
-    @php
-        $purchases = $project->materialPurchases()->with(['category', 'allocations.material'])->latest('purchase_date')->get();
-        $totalPembelianWithProfit = $purchases->sum(fn($p) => $p->grossTotal());
-        $totalPembelianNormal = $purchases->sum('total_price');
-        $totalGrandProfitBelanja = $purchases->sum(fn($p) => $p->totalProfit());
-        $purchaseCategories = $project->purchaseCategories()->get();
+@php
+    $purchases = $project->materialPurchases()->with(['category', 'allocations.material'])->latest('purchase_date')->get();
+    $totalPembelianWithProfit = $purchases->sum(fn($p) => $p->grossTotal());
+    $totalPembelianNormal = $purchases->sum('total_price');
+    $totalGrandProfitBelanja = $purchases->sum(fn($p) => $p->totalProfit());
+    $purchaseCategories = $project->purchaseCategories()->get();
 
-        // Calculate breakdown per category
-        $categoryBreakdown = [];
-        foreach ($purchaseCategories as $cat) {
-            $catTotal = $purchases->where('purchase_category_id', $cat->id)->sum(fn($p) => $p->grossTotal());
-            $catCount = $purchases->where('purchase_category_id', $cat->id)->count();
-            $categoryBreakdown[] = [
-                'id' => $cat->id,
-                'name' => $cat->name,
-                'total' => $catTotal,
-                'count' => $catCount,
-                'percent' => $totalPembelianWithProfit > 0 ? round(($catTotal / $totalPembelianWithProfit) * 100, 1) : 0,
-            ];
-        }
+    $purchasesForJs = $purchases->map(function($p) {
+        return [
+            'id'        => $p->id,
+            'cat_id'    => $p->purchase_category_id ? (string) $p->purchase_category_id : 'uncategorized',
+            'date'      => $p->purchase_date ? $p->purchase_date->format('Y-m-d') : '',
+            'item_name' => strtolower($p->item_name ?? ''),
+        ];
+    })->values();
 
-        // Uncategorized total
-        $uncategorizedTotal = $purchases->whereNull('purchase_category_id')->sum(fn($p) => $p->grossTotal());
-        $uncategorizedCount = $purchases->whereNull('purchase_category_id')->count();
-        if ($uncategorizedCount > 0 || empty($categoryBreakdown)) {
-            $categoryBreakdown[] = [
-                'id' => 'uncategorized',
-                'name' => 'Tanpa Kategori',
-                'total' => $uncategorizedTotal,
-                'count' => $uncategorizedCount,
-                'percent' => $totalPembelianWithProfit > 0 ? round(($uncategorizedTotal / $totalPembelianWithProfit) * 100, 1) : 0,
-            ];
-        }
-    @endphp
+    // Calculate breakdown per category
+    $categoryBreakdown = [];
+    foreach ($purchaseCategories as $cat) {
+        $catTotal = $purchases->where('purchase_category_id', $cat->id)->sum(fn($p) => $p->grossTotal());
+        $catCount = $purchases->where('purchase_category_id', $cat->id)->count();
+        $categoryBreakdown[] = [
+            'id' => $cat->id,
+            'name' => $cat->name,
+            'total' => $catTotal,
+            'count' => $catCount,
+            'percent' => $totalPembelianWithProfit > 0 ? round(($catTotal / $totalPembelianWithProfit) * 100, 1) : 0,
+        ];
+    }
+
+    // Uncategorized total
+    $uncategorizedTotal = $purchases->whereNull('purchase_category_id')->sum(fn($p) => $p->grossTotal());
+    $uncategorizedCount = $purchases->whereNull('purchase_category_id')->count();
+    if ($uncategorizedCount > 0 || empty($categoryBreakdown)) {
+        $categoryBreakdown[] = [
+            'id' => 'uncategorized',
+            'name' => 'Tanpa Kategori',
+            'total' => $uncategorizedTotal,
+            'count' => $uncategorizedCount,
+            'percent' => $totalPembelianWithProfit > 0 ? round(($uncategorizedTotal / $totalPembelianWithProfit) * 100, 1) : 0,
+        ];
+    }
+@endphp
+
+<div x-show="tab==='pembelian'" x-cloak x-data="{
+    subtab: 'pencatatan',
+    searchName: '',
+    selectedCategory: 'all',
+    startDate: '',
+    endDate: '',
+    currentPage: 1,
+    perPage: 30,
+    showProfit: false,
+    allPurchases: @js($purchasesForJs),
+
+    get filteredIndices() {
+        return this.allPurchases
+            .map((p, idx) => ({ ...p, originalIndex: idx }))
+            .filter(p => {
+                if (this.searchName.trim() !== '' && !p.item_name.includes(this.searchName.trim().toLowerCase())) return false;
+                if (this.selectedCategory !== 'all' && this.selectedCategory !== p.cat_id) return false;
+                if (this.startDate && p.date && p.date < this.startDate) return false;
+                if (this.endDate && p.date && p.date > this.endDate) return false;
+                return true;
+            });
+    },
+
+    get totalFiltered() {
+        return this.filteredIndices.length;
+    },
+
+    get totalPages() {
+        return Math.ceil(this.totalFiltered / this.perPage) || 1;
+    },
+
+    get visibleIndices() {
+        let start = (this.currentPage - 1) * this.perPage;
+        return new Set(this.filteredIndices.slice(start, start + this.perPage).map(item => item.originalIndex));
+    },
+
+    isRowVisible(idx) {
+        return this.visibleIndices.has(idx);
+    },
+
+    resetFilters() {
+        this.searchName = '';
+        this.selectedCategory = 'all';
+        this.startDate = '';
+        this.endDate = '';
+        this.currentPage = 1;
+    }
+}" class="space-y-5">
 
     {{-- Top Header & Sub-Tab Button Toggle --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
@@ -139,26 +196,61 @@
             </div>
         @else
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                {{-- Filter Bar --}}
-                <div class="p-4 border-b border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <div class="flex items-center gap-2 text-xs font-bold text-slate-700">
-                        <i data-lucide="filter" class="w-3.5 h-3.5 text-slate-400"></i>
-                        <span>Filter Berdasarkan Kategori:</span>
+                {{-- Filter Bar: Cari Nama Bahan, Kategori & Filter Pertanggal --}}
+                <div class="p-4 border-b border-slate-100 bg-slate-50/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                        {{-- Search Input Filter --}}
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-bold text-slate-600 flex items-center gap-1">
+                                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400"></i> Cari Bahan:
+                            </span>
+                            <div class="relative w-48 sm:w-56">
+                                <input type="text" x-model="searchName" @input="currentPage = 1" placeholder="Nama bahan yang dibeli..."
+                                    class="w-full rounded-xl border border-slate-200 pl-8 pr-7 py-1.5 text-xs text-slate-700 bg-white font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-2xs">
+                                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                                <button type="button" x-show="searchName !== ''" @click="searchName = ''; currentPage = 1"
+                                    class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        {{-- Kategori Filter --}}
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-bold text-slate-600 flex items-center gap-1">
+                                <i data-lucide="filter" class="w-3.5 h-3.5 text-slate-400"></i> Kategori:
+                            </span>
+                            <select x-model="selectedCategory" @change="currentPage = 1"
+                                class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-700 bg-white font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-2xs">
+                                <option value="all">🔍 Semua Kategori ({{ $purchases->count() }})</option>
+                                @foreach ($purchaseCategories as $cat)
+                                    <option value="{{ $cat->id }}">🏷️ {{ $cat->name }} ({{ $purchases->where('purchase_category_id', $cat->id)->count() }})</option>
+                                @endforeach
+                                @if ($uncategorizedCount > 0)
+                                    <option value="uncategorized">⚪ Tanpa Kategori ({{ $uncategorizedCount }})</option>
+                                @endif
+                            </select>
+                        </div>
+
+                        {{-- Filter Pertanggal (Mulai & Selesai) --}}
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs font-bold text-slate-600 flex items-center gap-1">
+                                <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i> Tanggal Beli:
+                            </span>
+                            <input type="date" x-model="startDate" @change="currentPage = 1"
+                                class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 bg-white font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-2xs">
+                            <span class="text-xs text-slate-400 font-semibold">s/d</span>
+                            <input type="date" x-model="endDate" @change="currentPage = 1"
+                                class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 bg-white font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-2xs">
+                        </div>
                     </div>
-                    <div class="flex items-center gap-2 w-full sm:w-auto">
-                        <select x-model="selectedCategory"
-                            class="w-full sm:w-64 rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-700 bg-white font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                            <option value="all">🔍 Semua Kategori ({{ $purchases->count() }})</option>
-                            @foreach ($purchaseCategories as $cat)
-                                <option value="{{ $cat->id }}">🏷️ {{ $cat->name }} ({{ $purchases->where('purchase_category_id', $cat->id)->count() }})</option>
-                            @endforeach
-                            @if ($uncategorizedCount > 0)
-                                <option value="uncategorized">⚪ Tanpa Kategori ({{ $uncategorizedCount }})</option>
-                            @endif
-                        </select>
-                        <button x-show="selectedCategory !== 'all'" @click="selectedCategory = 'all'"
-                            class="text-[11px] text-slate-500 hover:text-slate-800 bg-slate-200/80 px-2.5 py-1 rounded-lg font-semibold transition-all">
-                            Reset
+
+                    {{-- Reset Filter Button --}}
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button x-show="searchName !== '' || selectedCategory !== 'all' || startDate !== '' || endDate !== ''"
+                            @click="resetFilters()"
+                            class="inline-flex items-center gap-1 text-[11px] text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-xl font-bold transition-all border border-rose-200/60 shadow-2xs">
+                            <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset Filter
                         </button>
                     </div>
                 </div>
@@ -181,11 +273,11 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
-                            @foreach ($purchases as $p)
+                            @foreach ($purchases as $index => $p)
                                 @php
                                     $catIdStr = $p->purchase_category_id ? (string) $p->purchase_category_id : 'uncategorized';
                                 @endphp
-                                <tr class="table-row-hover" x-show="selectedCategory === 'all' || selectedCategory === '{{ $catIdStr }}'">
+                                <tr class="table-row-hover" x-show="isRowVisible({{ $index }})">
                                     <td class="px-5 py-3.5 font-medium text-slate-600 whitespace-nowrap">
                                         {{ $p->purchase_date ? $p->purchase_date->format('d M Y') : '-' }}
                                     </td>
@@ -312,8 +404,49 @@
                                     </td>
                                 </tr>
                             @endforeach
+                            <tr x-show="totalFiltered === 0" x-cloak>
+                                <td colspan="10" class="px-5 py-10 text-center text-slate-400">
+                                    <i data-lucide="search-x" class="w-8 h-8 mx-auto mb-2 opacity-40"></i>
+                                    <p class="text-xs font-semibold text-slate-500">Tidak ada catatan pembelian yang sesuai dengan pencarian / filter.</p>
+                                    <button type="button" @click="resetFilters()" class="mt-2 inline-flex items-center gap-1 text-xs text-emerald-600 font-bold hover:underline">
+                                        <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset Filter
+                                    </button>
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
+                </div>
+
+                {{-- Pagination Controls (Max 30 row data) --}}
+                <div class="px-5 py-3.5 bg-slate-50/80 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                    <div class="text-slate-500 font-medium">
+                        Menampilkan <strong class="text-slate-800" x-text="totalFiltered > 0 ? ((currentPage - 1) * perPage + 1) : 0"></strong>
+                        s/d <strong class="text-slate-800" x-text="Math.min(currentPage * perPage, totalFiltered)"></strong>
+                        dari <strong class="text-slate-800" x-text="totalFiltered"></strong> data transaksi
+                        <template x-if="searchName !== '' || selectedCategory !== 'all' || startDate !== '' || endDate !== ''">
+                            <span class="text-emerald-700 font-semibold">(difilter)</span>
+                        </template>
+                    </div>
+
+                    <div class="flex items-center gap-1.5" x-show="totalPages > 1">
+                        <button type="button" @click="currentPage = Math.max(1, currentPage - 1)"
+                            :disabled="currentPage === 1"
+                            :class="currentPage === 1 ? 'opacity-40 cursor-not-allowed bg-slate-100 text-slate-400' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-2xs'"
+                            class="px-3 py-1.5 rounded-xl font-semibold transition-all">
+                            ‹ Sblm
+                        </button>
+
+                        <span class="px-2 font-bold text-slate-700">
+                            Halaman <span x-text="currentPage"></span> / <span x-text="totalPages"></span>
+                        </span>
+
+                        <button type="button" @click="currentPage = Math.min(totalPages, currentPage + 1)"
+                            :disabled="currentPage === totalPages"
+                            :class="currentPage === totalPages ? 'opacity-40 cursor-not-allowed bg-slate-100 text-slate-400' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-2xs'"
+                            class="px-3 py-1.5 rounded-xl font-semibold transition-all">
+                            Sljt ›
+                        </button>
+                    </div>
                 </div>
             </div>
         @endif

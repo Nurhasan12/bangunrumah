@@ -116,7 +116,7 @@
         </div>
 
         {{-- SECTION 2: Akumulasi Seluruh Periode Proyek (Periode Semuanya) --}}
-        @if (isset($cumulativeStats))
+        {{-- @if (isset($cumulativeStats))
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs mb-5 space-y-2">
                 <div
                     class="font-bold text-slate-700 uppercase tracking-wider text-[10px] pb-1 border-b border-slate-200 flex items-center justify-between">
@@ -151,7 +151,7 @@
                     <span class="text-primary-700">Rp {{ number_format($cumulativeStats['total_net']) }}</span>
                 </div>
             </div>
-        @endif
+        @endif --}}
 
         {{-- Total Net Main Box --}}
         <div class="bg-emerald-600 text-white rounded-xl p-3.5 text-center mb-6 shadow-sm">

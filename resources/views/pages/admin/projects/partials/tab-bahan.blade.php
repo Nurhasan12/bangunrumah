@@ -4,7 +4,7 @@
         $allMaterials = $project->workCategories->flatMap->materials;
         $hasAnyMaterial = $allMaterials->isNotEmpty();
         $totalAllBudget = $allMaterials->sum(fn($m) => $m->totalAnggaran());
-        $totalAllTerpakai = $allMaterials->sum(fn($m) => (int)($m->bahan_terpakai * $m->unit_price));
+        $totalAllTerpakai = $allMaterials->sum(fn($m) => $m->totalUangTerpakai());
         $totalAllSisa = $totalAllBudget - $totalAllTerpakai;
         $totalCairBahan = $project->totalDanaCairBahan();
     @endphp
@@ -204,7 +204,7 @@
                                     @foreach($materialsInGroup as $mat)
                                         @php
                                             $totAngg = $mat->totalAnggaran();
-                                            $matTerpakaiRp = (int) ($mat->bahan_terpakai * $mat->unit_price);
+                                            $matTerpakaiRp = $mat->totalUangTerpakai();
                                             $matSisa = $totAngg - $matTerpakaiRp;
                                             $badgeMap = [
                                                 'belum_beli' => 'bg-slate-100 text-slate-500 border-slate-200',

@@ -87,7 +87,7 @@ class ProjectController extends Controller
 
         $project->load([
             'workCategories.workItems.progressLogs.updatedBy',
-            'workCategories.materials',
+            'workCategories.materials.allocations',
             'purchaseCategories.purchases',
             'projectWorkers.worker',
             'kasbons.worker',
@@ -203,6 +203,12 @@ class ProjectController extends Controller
             }
 
             $grossPay        = $w->effectiveGross((float) $totalDays, $totalOtAmount);
+            if (isset($existingPayroll) && $existingPayroll) {
+                $extDet = $existingPayroll->details->firstWhere('worker_id', $w->id);
+                if ($extDet) {
+                    $grossPay = $extDet->gross_amount;
+                }
+            }
             $wKasbons        = $activeKasbons->get($w->id, collect());
             $kasbonTotal     = $wKasbons->sum(fn($k) => $k->sisaKasbon());
             $defaultDeduction = min($grossPay, $kasbonTotal);

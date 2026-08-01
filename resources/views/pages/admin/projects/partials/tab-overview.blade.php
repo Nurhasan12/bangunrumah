@@ -16,8 +16,9 @@
         $sisaDanaCairBahan = $totalDanaCairBahan - $totalTerpakaiBahan;
 
         $totalBudgetEstimate = $project->total_budget_estimate;
-        $totalTerpakaiAll = $totalTerpakaiJasa + $totalTerpakaiBahan;
+        $totalTerpakaiRealOnly = $totalTerpakaiJasa + $totalTerpakaiBahan;
         $totalPriveAll = $project->totalMandorWithdrawals();
+        $totalTerpakaiAll = $totalTerpakaiRealOnly + $totalPriveAll;
         $sisaBudgetTotal = $project->sisaBudgetTotal();
 
         $totalDanaCairUmum = $project->totalDanaCairUmum();
@@ -49,7 +50,16 @@
             </div>
             <div class="space-y-0.5 text-[10px] sm:text-[11px]">
                 <div class="flex justify-between gap-2 text-slate-600">
-                    <span>Terpakai (Real):</span> <strong class="text-slate-800 truncate">Rp
+                    <span>Terpakai (Real):</span> <strong class="text-slate-700 truncate">Rp
+                        {{ number_format($totalTerpakaiRealOnly) }}</strong>
+                </div>
+                @if ($totalPriveAll > 0)
+                    <div class="flex justify-between gap-2 text-purple-700">
+                        <span>Prive Mandor:</span> <strong class="truncate">Rp {{ number_format($totalPriveAll) }}</strong>
+                    </div>
+                @endif
+                <div class="flex justify-between gap-2 text-slate-900 font-bold border-t border-slate-100 pt-0.5">
+                    <span>Total Terpakai (Semua):</span> <strong class="truncate">Rp
                         {{ number_format($totalTerpakaiAll) }}</strong>
                 </div>
                 <div class="flex justify-between gap-2 border-t border-slate-100 pt-0.5 font-semibold text-primary-700">
@@ -194,7 +204,7 @@
                 <div class="text-[10px] text-slate-400 uppercase font-semibold">Total Pengeluaran Real</div>
                 <div class="text-base font-extrabold text-amber-400">Rp {{ number_format($pengeluaranReal) }}</div>
                 <div class="text-[10px] text-slate-400">
-                    Bahan + Gaji Dibayar
+                    Bahan + Kasbon + Gaji Net Dibayar
                     @if ($totalPriveAll > 0)
                         + Prive Mandor (Rp {{ number_format($totalPriveAll) }})
                     @endif

@@ -229,6 +229,7 @@
                                     <tr
                                         class="bg-slate-50/40 text-slate-400 font-semibold uppercase text-[10px] border-b border-slate-100">
                                         <th class="text-left px-5 py-2.5">Detail Pekerjaan</th>
+                                        <th class="text-left px-5 py-2.5"></th>
                                         <th class="text-center px-3 py-2.5 w-32">Status</th>
                                         <th class="text-right px-5 py-2.5 w-48">Persentase Progress</th>
                                     </tr>
@@ -236,23 +237,30 @@
                                 <tbody class="divide-y divide-slate-100">
                                     @forelse ($cat->workItems as $item)
                                         <tr class="hover:bg-teal-50/30 transition-all">
+                                            <!-- Kolom 1: Nama Item & Catatan -->
                                             <td class="px-5 py-3 font-semibold text-slate-800">
-                                                <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span>{{ $item->name }}</span>
-                                                    @if ($item->rab_status && $item->rab_status !== 'rab_awal')
-                                                        <span
-                                                            class="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-extrabold border {{ $item->rabBadgeClass() }}"
-                                                            @if ($item->rab_note) title="{{ $item->rab_note }}" @endif>
-                                                            {{ $item->rabStatusLabel() }}
-                                                        </span>
-                                                    @endif
-                                                </div>
+                                                <div>{{ $item->name }}</div>
                                                 @if ($item->rab_note && $item->rab_status !== 'rab_awal')
                                                     <div class="text-[10px] text-slate-500 font-normal italic mt-0.5">
-                                                        💬
-                                                        {{ $item->rab_note }}</div>
+                                                        💬 {{ $item->rab_note }}
+                                                    </div>
                                                 @endif
                                             </td>
+
+                                            <!-- Kolom 2: Status RAB (Kolom Baru) -->
+                                            <td class="px-3 py-3 text-center whitespace-nowrap">
+                                                @if ($item->rab_status && $item->rab_status !== 'rab_awal')
+                                                    <span
+                                                        class="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-extrabold border {{ $item->rabBadgeClass() }}"
+                                                        @if ($item->rab_note) title="{{ $item->rab_note }}" @endif>
+                                                        {{ $item->rabStatusLabel() }}
+                                                    </span>
+                                                @else
+                                                    <span class="text-slate-300 text-xs">-</span>
+                                                @endif
+                                            </td>
+
+                                            <!-- Kolom 3: Status Progress (Badge Status) -->
                                             <td class="px-3 py-3 text-center whitespace-nowrap">
                                                 @if ($item->progress_percent >= 100)
                                                     <span
@@ -271,6 +279,8 @@
                                                     </span>
                                                 @endif
                                             </td>
+
+                                            <!-- Kolom 4: Progress Bar & Persentase -->
                                             <td class="px-5 py-3 text-right">
                                                 <div class="flex items-center justify-end gap-3">
                                                     <div

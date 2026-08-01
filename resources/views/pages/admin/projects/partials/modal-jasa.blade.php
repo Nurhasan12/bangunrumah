@@ -45,7 +45,8 @@
                 <button type="button" @click="open = false"
                     class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition">Batal</button>
                 <button type="submit"
-                    class="flex-1 px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold shadow-sm transition">Simpan Kategori</button>
+                    class="flex-1 px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold shadow-sm transition">Simpan
+                    Kategori</button>
             </div>
         </form>
     </div>
@@ -130,7 +131,8 @@
             <input type="hidden" name="progress_percent" value="0">
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Pekerjaan *</label>
-                <input type="text" name="name" required placeholder="Contoh: Pekerjaan Fondasi / Pasang Bata Merah"
+                <input type="text" name="name" required
+                    placeholder="Contoh: Pekerjaan Fondasi / Pasang Bata Merah"
                     class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 font-bold">
             </div>
             <div>
@@ -143,7 +145,7 @@
                 <select name="rab_status"
                     class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white font-medium">
                     <option value="rab_awal">Standard RAB (Awal)</option>
-                    <option value="belum_disepakati">⏳ Belum Disepakati RAB (Dikerjakan Dulu)</option>
+                    <option value="belum_dianggarkan">⏳ Belum Dianggarkan</option>
                     <option value="pekerjaan_tambahan">➕ Pekerjaan Tambahan (Addendum)</option>
                 </select>
             </div>
@@ -156,7 +158,8 @@
                 <button type="button" @click="open = false"
                     class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition">Batal</button>
                 <button type="submit"
-                    class="flex-1 px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold shadow-sm transition">Simpan Pekerjaan</button>
+                    class="flex-1 px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold shadow-sm transition">Simpan
+                    Pekerjaan</button>
             </div>
         </form>
     </div>
@@ -179,7 +182,8 @@
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
         </div>
-        <form :action="`/admin/projects/{{ $project->id }}/work-items/${item.id}`" method="POST" class="p-6 space-y-4">
+        <form :action="`/admin/projects/{{ $project->id }}/work-items/${item.id}`" method="POST"
+            class="p-6 space-y-4">
             @csrf @method('PUT')
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Pekerjaan *</label>
@@ -204,14 +208,15 @@
                 <label class="block text-xs font-semibold text-slate-600 mb-1.5">Status Kesepakatan RAB</label>
                 <select name="rab_status" x-init="$watch('item', v => $el.value = v.rab_status || 'rab_awal')"
                     class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white font-medium">
-                    <option value="rab_awal">Standard RAB (Awal)</option>
-                    <option value="belum_disepakati">⏳ Belum Disepakati RAB (Dikerjakan Dulu)</option>
-                    <option value="pekerjaan_tambahan">➕ Pekerjaan Tambahan (Addendum)</option>
+                    <option value="rab_awal">RAB Awal</option>
+                    <option value="belum_dianggarkan">Belum Dianggarkan di RAB</option>
+                    <option value="pekerjaan_tambahan">Pekerjaan Tambahan</option>
                 </select>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1.5">Catatan Status (Opsional)</label>
-                <input type="text" name="rab_note" :value="item.rab_note || ''" placeholder="Contoh: Dikerjakan dulu atas instruksi owner"
+                <input type="text" name="rab_note" :value="item.rab_note || ''"
+                    placeholder="Contoh: Dikerjakan dulu atas instruksi owner"
                     class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500">
             </div>
             <div class="flex items-center gap-3 pt-2 border-t border-slate-100">

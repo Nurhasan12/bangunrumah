@@ -10,6 +10,7 @@ use App\Models\Attendance;
 use App\Models\Kasbon;
 use App\Models\KasbonPayment;
 use App\Models\Worker;
+use App\Models\ProjectWorker;
 use App\Models\WorkItem;
 use App\Models\PayrollWorkItemAllocation;
 use Carbon\Carbon;
@@ -87,8 +88,13 @@ class PayrollController extends Controller
                 ->with('payments')
                 ->get();
 
+            $customGrosses     = $request->input('custom_gross', []);
             $customDeductions  = $request->input('kasbon_deduction', []);
             $kasbonTotal       = $pendingKasbons->sum(fn($kb) => $kb->sisaKasbon());
+
+            if (array_key_exists($worker->id, $customGrosses) && $customGrosses[$worker->id] !== null && $customGrosses[$worker->id] !== '') {
+                $grossAmount = max(0, (int) $customGrosses[$worker->id]);
+            }
 
             if (array_key_exists($worker->id, $customDeductions) && $customDeductions[$worker->id] !== null && $customDeductions[$worker->id] !== '') {
                 $kasbonDeduction = min((int) $customDeductions[$worker->id], $kasbonTotal);
@@ -205,7 +211,7 @@ class PayrollController extends Controller
                 'status'  => 'dibayar',
                 'paid_at' => now(),
             ]);
-            $this->adjustKasbonFundSourceOnPayment($project, $payroll, true);
+            $this->adjustKasbonFundSourceOnPayment($project, $payroll, true, $detail);
         } else {
             $this->rollbackPayrollDetailAllocations($detail);
 
@@ -213,7 +219,7 @@ class PayrollController extends Controller
                 'status'  => 'belum_dibayar',
                 'paid_at' => null,
             ]);
-            $this->adjustKasbonFundSourceOnPayment($project, $payroll, false);
+            $this->adjustKasbonFundSourceOnPayment($project, $payroll, false, $detail);
         }
 
         $payroll->load('details');
@@ -225,6 +231,120 @@ class PayrollController extends Controller
             : 'Status gaji ' . $workerName . ' dibatalkan & pemotongan Anggaran Jasa dikembalikan.';
 
         return back()->with('success', $msg);
+    }
+
+    public function updateDetail(Request $request, Project $project, Payroll $payroll, PayrollDetail $detail)
+    {
+        $v = $request->validate([
+            'gross_amount'           => 'required|integer|min:0',
+            'kasbon_deduction'       => 'nullable|integer|min:0',
+            'other_deduction'        => 'nullable|integer|min:0',
+            'other_deduction_reason' => 'nullable|string|max:255',
+        ]);
+
+        $kasbonDed = (int) ($v['kasbon_deduction'] ?? 0);
+        $otherDed  = (int) ($v['other_deduction'] ?? 0);
+        $net       = max(0, $v['gross_amount'] - $kasbonDed - $otherDed);
+
+        $wasPaid = $detail->isPaid();
+        if ($wasPaid) {
+            $this->rollbackPayrollDetailAllocations($detail);
+        }
+
+        $detail->update([
+            'gross_amount'           => $v['gross_amount'],
+            'kasbon_deduction'       => $kasbonDed,
+            'other_deduction'        => $otherDed,
+            'other_deduction_reason' => $v['other_deduction_reason'] ?? null,
+            'net_amount'             => $net,
+        ]);
+
+        if ($wasPaid) {
+            $this->allocatePayrollDetailToWorkItems($project, $detail, 'otomatis');
+            $this->adjustKasbonFundSourceOnPayment($project, $payroll, true, $detail);
+        }
+
+        $payroll->load('details');
+        $payroll->syncStatus();
+
+        return back()->with('success', 'Detail gaji ' . ($detail->worker ? $detail->worker->name : 'Pekerja') . ' berhasil diperbarui!');
+    }
+
+    public function addExtraDetail(Request $request, Project $project, Payroll $payroll)
+    {
+        $v = $request->validate([
+            'worker_id'        => 'nullable|exists:workers,id',
+            'custom_name'      => 'required_without:worker_id|nullable|string|max:255',
+            'jabatan'          => 'nullable|string|max:255',
+            'gross_amount'     => 'required|integer|min:0',
+            'kasbon_deduction' => 'nullable|integer|min:0',
+            'other_deduction'  => 'nullable|integer|min:0',
+            'notes'            => 'nullable|string|max:255',
+        ]);
+
+        if (!empty($v['worker_id'])) {
+            $worker = Worker::findOrFail($v['worker_id']);
+        } else {
+            $name = trim($v['custom_name']);
+            $jabatan = trim($v['jabatan'] ?? 'Pihak Ketiga / Non-Karyawan');
+            if (empty($jabatan)) $jabatan = 'Pihak Ketiga / Non-Karyawan';
+
+            $worker = Worker::create([
+                'name'        => $name,
+                'jabatan'      => $jabatan,
+                'salary_type'  => 'harian',
+                'daily_rate'   => 0,
+                'fixed_salary' => 0,
+                'is_active'    => true,
+            ]);
+        }
+
+        ProjectWorker::firstOrCreate([
+            'project_id' => $project->id,
+            'worker_id'  => $worker->id,
+        ], [
+            'is_active' => true,
+        ]);
+
+        $existingDetail = PayrollDetail::where('payroll_id', $payroll->id)
+            ->where('worker_id', $worker->id)
+            ->first();
+
+        $kasbonDed = (int) ($v['kasbon_deduction'] ?? 0);
+        $otherDed  = (int) ($v['other_deduction'] ?? 0);
+        $gross     = (int) $v['gross_amount'];
+        $net       = max(0, $gross - $kasbonDed - $otherDed);
+        $notes     = $v['notes'] ?? null;
+
+        if ($existingDetail) {
+            $existingDetail->update([
+                'gross_amount'     => $gross,
+                'kasbon_deduction' => $kasbonDed,
+                'other_deduction'  => $otherDed,
+                'net_amount'       => $net,
+                'notes'            => $notes,
+            ]);
+        } else {
+            PayrollDetail::create([
+                'payroll_id'       => $payroll->id,
+                'worker_id'        => $worker->id,
+                'total_hari_hadir' => 0,
+                'daily_rate'       => 0,
+                'salary_type'      => 'harian',
+                'gross_amount'     => $gross,
+                'overtime_amount'  => 0,
+                'kasbon_deduction' => $kasbonDed,
+                'other_deduction'  => $otherDed,
+                'net_amount'       => $net,
+                'notes'            => $notes,
+                'status'           => 'belum_dibayar',
+            ]);
+        }
+
+        $payroll->load('details');
+        $payroll->syncStatus();
+
+        return back()->with('success', 'Berhasil menambahkan pembayaran/gaji ' . $worker->name . ' ke periode payroll ini!');
     }
 
     public function payAll(Request $request, Project $project, Payroll $payroll)
@@ -309,22 +429,39 @@ class PayrollController extends Controller
         return back()->with('success', 'Payroll dihapus, pemotongan anggaran jasa & kasbon dikembalikan.');
     }
 
-    private function adjustKasbonFundSourceOnPayment(Project $project, Payroll $payroll, bool $isPaid): void
+    private function adjustKasbonFundSourceOnPayment(Project $project, Payroll $payroll, bool $isPaid, ?PayrollDetail $detail = null): void
     {
-        $kasbonBahanIds = KasbonPayment::where('payroll_id', $payroll->id)
-            ->whereHas('kasbon', fn($q) => $q->where('fund_source', 'bahan'))
-            ->pluck('kasbon_id')
-            ->unique();
+        $query = KasbonPayment::where('payroll_id', $payroll->id);
+        if ($detail) {
+            $query->whereHas('kasbon', fn($q) => $q->where('worker_id', $detail->worker_id));
+        }
 
-        $kasbonBahan = Kasbon::whereIn('id', $kasbonBahanIds)->get();
-
+        $payments = $query->with('kasbon')->get();
         $kasbonController = new KasbonController();
 
-        foreach ($kasbonBahan as $kb) {
-            if ($isPaid) {
-                $kasbonController->rollbackKasbonFromBahan($project, $kb->amount);
-            } else {
-                $kasbonController->allocateKasbonToBahan($project, $kb->amount);
+        foreach ($payments as $payment) {
+            $kasbon = $payment->kasbon;
+            if (! $kasbon) continue;
+
+            $amount = (int) $payment->amount;
+
+            if ($kasbon->fund_source === 'bahan') {
+                if ($isPaid) {
+                    // Kasbon dipotong dari gaji (uang jasa), kembalikan dana kasbon ke Anggaran Bahan
+                    $kasbonController->rollbackKasbonFromBahan($project, $amount);
+                } else {
+                    // Jika pembayaran gaji dibatalkan, alokasikan kembali ke Anggaran Bahan
+                    $kasbonController->allocateKasbonToBahan($project, $amount);
+                }
+            } elseif ($kasbon->fund_source === 'jasa') {
+                if ($isPaid) {
+                    // Karena Payroll sudah mencatat full Gaji Gross ke Anggaran Jasa,
+                    // rollback Kasbon Jasa awal agar total Anggaran Jasa Terpakai tetap akurat sebesar Gaji Gross
+                    $kasbonController->rollbackKasbonFromJasa($project, $amount);
+                } else {
+                    // Jika pembayaran gaji dibatalkan, alokasikan kembali Kasbon Jasa ke Anggaran Jasa
+                    $kasbonController->allocateKasbonToJasa($project, $amount);
+                }
             }
         }
     }

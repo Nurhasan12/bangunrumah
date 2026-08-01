@@ -13,8 +13,8 @@
     @endphp
 
     {{-- Header & Quick Generator --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 space-y-3" x-data="{ showGenerateForm: false }">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                     <i data-lucide="banknote" class="w-5 h-5"></i>
@@ -29,21 +29,26 @@
                 </div>
             </div>
 
-            @if ($payrolls->isNotEmpty())
-                <a href="{{ route('admin.projects.payroll.rekap-semua', $project) }}" target="_blank"
-                    class="inline-flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-900 text-white font-medium text-xs px-3.5 py-2 rounded-xl transition-all shadow-sm shrink-0 w-full sm:w-auto">
-                    <i data-lucide="printer" class="w-4 h-4 text-emerald-400"></i> Cetak Rekap Semua Periode
-                </a>
-            @endif
+            <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+                <button type="button" @click="showGenerateForm = !showGenerateForm"
+                    class="inline-flex items-center justify-center gap-1.5 bg-primary-600 hover:bg-primary-700 text-white font-semibold text-xs px-3.5 py-2 rounded-xl transition-all shadow-xs shrink-0 w-full sm:w-auto">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+                    <span x-text="showGenerateForm ? 'Tutup Form Custom' : '+ Generate Periode Custom'"></span>
+                </button>
+
+                @if ($payrolls->isNotEmpty())
+                    <a href="{{ route('admin.projects.payroll.rekap-semua', $project) }}" target="_blank"
+                        class="inline-flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs px-3.5 py-2 rounded-xl transition-all shadow-xs shrink-0 w-full sm:w-auto">
+                        <i data-lucide="printer" class="w-4 h-4 text-emerald-400"></i> Cetak Rekap Semua
+                    </a>
+                @endif
+            </div>
         </div>
 
-        {{-- Form Generate Payroll --}}
-        <div class="bg-slate-50/70 rounded-xl p-3.5 border border-slate-200/60">
-            <div class="text-xs font-semibold text-slate-700 mb-2.5 flex items-center gap-1.5">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-primary-500"></i> Generate Payroll Periode Baru
-            </div>
+        {{-- Collapsible Form Generate Payroll (Tersembunyi by default) --}}
+        <div x-show="showGenerateForm" x-collapse class="pt-3 border-t border-slate-100">
             <form action="{{ route('admin.projects.payroll.generate', $project) }}" method="POST"
-                class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/70">
                 @csrf
                 <div>
                     <label class="block text-xs font-medium text-slate-500 mb-1">Tanggal Mulai *</label>
@@ -69,23 +74,29 @@
                         <button type="button" @click="showExtraDeductions = !showExtraDeductions"
                             class="inline-flex items-center gap-1.5 text-[11px] font-medium text-rose-600 hover:text-rose-700 border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-xl transition-all">
                             <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
-                            <span x-text="showExtraDeductions ? 'Sembunyikan Potongan Gaji' : '+ Potongan Gaji Opsional'"></span>
+                            <span
+                                x-text="showExtraDeductions ? 'Sembunyikan Potongan Gaji' : '+ Potongan Gaji Opsional'"></span>
                         </button>
 
-                        <div x-show="showExtraDeductions" x-collapse class="mt-3 bg-rose-50/50 border border-rose-200/60 rounded-xl p-3.5 space-y-2">
-                            <div class="text-[10px] font-bold text-rose-700 uppercase tracking-wider mb-2 flex items-center gap-1">
+                        <div x-show="showExtraDeductions" x-collapse
+                            class="mt-3 bg-rose-50/50 border border-rose-200/60 rounded-xl p-3.5 space-y-2">
+                            <div
+                                class="text-[10px] font-bold text-rose-700 uppercase tracking-wider mb-2 flex items-center gap-1">
                                 <i data-lucide="scissors" class="w-3 h-3"></i>
                                 Potongan Gaji Tambahan (Opsional) — Selain Kasbon
                             </div>
                             @foreach ($activeWorkers as $pw)
                                 @if ($pw->worker)
-                                    <div class="grid grid-cols-1 sm:grid-cols-[auto_1fr_1fr] gap-2 items-center bg-white rounded-xl px-3 py-2.5 border border-rose-100">
+                                    <div
+                                        class="grid grid-cols-1 sm:grid-cols-[auto_1fr_1fr] gap-2 items-center bg-white rounded-xl px-3 py-2.5 border border-rose-100">
                                         <div class="text-xs font-bold text-slate-800 min-w-[120px]">
                                             {{ $pw->worker->name }}
-                                            <span class="text-[10px] font-normal text-slate-400 block">{{ $pw->worker->jabatanLabel() }}</span>
+                                            <span
+                                                class="text-[10px] font-normal text-slate-400 block">{{ $pw->worker->jabatanLabel() }}</span>
                                         </div>
                                         <div>
-                                            <label class="block text-[10px] text-slate-500 mb-1">Nominal Potongan (Rp)</label>
+                                            <label class="block text-[10px] text-slate-500 mb-1">Nominal Potongan
+                                                (Rp)</label>
                                             <input type="number" name="other_deduction[{{ $pw->worker->id }}]"
                                                 min="0" step="1000" placeholder="0 = tidak ada potongan"
                                                 class="w-full rounded-xl border border-rose-200 bg-rose-50/30 px-2 py-1.5 text-xs font-bold text-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500/20">
@@ -108,27 +119,36 @@
 
     {{-- Ringkasan Angka (Calm Metric Cards) --}}
     @if ($payrolls->isNotEmpty())
+        @php
+            $totalSemuaGross = $payrolls->flatMap->details->sum('gross_amount');
+            $totalSemuaKasbon = $payrolls->flatMap->details->sum('kasbon_deduction');
+            $totalSemuaLunasNet = $payrolls->flatMap->details->filter(fn($d) => $d->isPaid())->sum('net_amount');
+            $totalSemuaLunasGross = $payrolls->flatMap->details->filter(fn($d) => $d->isPaid())->sum('gross_amount');
+            $totalSemuaPendingNet = $payrolls->flatMap->details->filter(fn($d) => !$d->isPaid())->sum('net_amount');
+        @endphp
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
-                <div class="text-xs font-medium text-slate-400">Total All Periode</div>
-                <div class="text-lg font-bold text-slate-800 mt-0.5">Rp {{ number_format($totalSemuaNet) }}</div>
-                <div class="text-xs text-slate-400 mt-0.5">{{ $payrolls->count() }} Periode Terdaftar</div>
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs space-y-0.5">
+                <div class="text-xs font-medium text-slate-400">Total Nilai Gaji All Periode</div>
+                <div class="text-lg font-bold text-slate-800">Rp {{ number_format($totalSemuaGross) }}</div>
+                <div class="text-[11px] text-slate-500">Gross: Rp {{ number_format($totalSemuaGross) }} • Pot. Kasbon:
+                    Rp {{ number_format($totalSemuaKasbon) }}</div>
             </div>
 
-            <div class="bg-emerald-50/40 p-3.5 rounded-2xl border border-emerald-200/60 shadow-xs">
+            <div class="bg-emerald-50/40 p-3.5 rounded-2xl border border-emerald-200/60 shadow-xs space-y-0.5">
                 <div class="text-xs font-medium text-emerald-700 flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Total Sudah Dibayar
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Total Realisasi Kas Dibayar (Net)
                 </div>
-                <div class="text-lg font-bold text-emerald-800 mt-0.5">Rp {{ number_format($totalSemuaLunas) }}</div>
-                <div class="text-xs text-emerald-600/80 mt-0.5">Memotong Anggaran Jasa</div>
+                <div class="text-lg font-bold text-emerald-800">Rp {{ number_format($totalSemuaLunasNet) }}</div>
+                <div class="text-[11px] text-emerald-700/80">Kas Keluar Sisa Net • Alokasi RAB Jasa: Rp
+                    {{ number_format($totalSemuaLunasGross) }}</div>
             </div>
 
-            <div class="bg-amber-50/40 p-3.5 rounded-2xl border border-amber-200/60 shadow-xs">
+            <div class="bg-amber-50/40 p-3.5 rounded-2xl border border-amber-200/60 shadow-xs space-y-0.5">
                 <div class="text-xs font-medium text-amber-700 flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-amber-500"></span> Upah Belum Dibayar
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span> Upah Belum Dibayar (Pending Net)
                 </div>
-                <div class="text-lg font-bold text-amber-800 mt-0.5">Rp {{ number_format($totalSemuaPending) }}</div>
-                <div class="text-xs text-amber-600/80 mt-0.5">Menunggu Pembayaran</div>
+                <div class="text-lg font-bold text-amber-800">Rp {{ number_format($totalSemuaPendingNet) }}</div>
+                <div class="text-[11px] text-amber-700/80">Menunggu Pelunasan Gaji Net</div>
             </div>
         </div>
     @endif
@@ -151,7 +171,7 @@
             $isAllPaid = $totalWorkers > 0 && $totalLunas === $totalWorkers;
         @endphp
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden transition-all"
-            x-data="{ open: true }">
+            x-data="{ open: false }">
 
             {{-- Header Periode Card --}}
             <div
@@ -199,13 +219,34 @@
                 </div>
 
                 <div
-                    class="flex items-center justify-between sm:justify-end gap-2 shrink-0 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
-                    <span
-                        class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200/60">
-                        Net: Rp {{ number_format($payroll->totalNet()) }}
-                    </span>
+                    class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 shrink-0 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
+                    <div class="flex items-center gap-1.5 text-[11px] font-semibold">
+                        <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-lg border border-slate-200" title="Total Gaji Gross">
+                            Gross: Rp {{ number_format($payroll->totalGross()) }}
+                        </span>
+                        @php $pKasbon = $payroll->details->sum('kasbon_deduction'); @endphp
+                        @if($pKasbon > 0)
+                            <span class="bg-amber-50 text-amber-700 px-2 py-0.5 rounded-lg border border-amber-200/60" title="Total Potongan Kasbon">
+                                Kasbon: Rp {{ number_format($pKasbon) }}
+                            </span>
+                        @endif
+                        <span class="bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-lg border border-emerald-200/60" title="Total Gaji Net Dibayar">
+                            Net: Rp {{ number_format($payroll->totalNet()) }}
+                        </span>
+                    </div>
 
                     <div class="flex items-center gap-1.5">
+                        <button type="button"
+                            @click="$dispatch('open-add-extra-payroll-modal', {
+                                payrollId: {{ $payroll->id }},
+                                periodText: '{{ addslashes($payroll->period_start->translatedFormat('d M Y')) }} — {{ addslashes($payroll->period_end->translatedFormat('d M Y')) }}'
+                            })"
+                            class="inline-flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs px-2.5 py-1 rounded-xl transition-all border border-indigo-200 shadow-2xs"
+                            title="Tambah Pembayaran Non-Karyawan / Pekerja Extra ke Periode Ini">
+                            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">+ Tambah Jasa Extra</span>
+                        </button>
+
                         @if (!$isAllPaid)
                             @php
                                 $unpaidDetailsList = $payroll->details->filter(fn($d) => !$d->isPaid());
@@ -280,13 +321,17 @@
                                             <div>
                                                 <div class="text-slate-900 font-bold leading-snug">
                                                     {{ $det->worker ? $det->worker->name : 'Pekerja' }}</div>
-                                                <div class="text-[10px] text-slate-400 font-normal flex items-center gap-1">
+                                                <div
+                                                    class="text-[10px] text-slate-400 font-normal flex items-center gap-1">
                                                     {{ $det->worker ? $det->worker->jabatanLabel() : '' }}
                                                     @php
-                                                        $sType = $det->salary_type ?? ($det->worker?->salary_type ?? 'harian');
+                                                        $sType =
+                                                            $det->salary_type ??
+                                                            ($det->worker?->salary_type ?? 'harian');
                                                     @endphp
                                                     @if ($sType !== 'harian')
-                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200">
+                                                        <span
+                                                            class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200">
                                                             {{ $sType === 'mingguan' ? 'Mingguan' : 'Bulanan' }}
                                                         </span>
                                                     @endif
@@ -316,7 +361,9 @@
                                                 (Rp {{ number_format($det->other_deduction) }})
                                             </span>
                                             @if ($det->other_deduction_reason)
-                                                <div class="text-[9px] text-rose-400 font-normal truncate max-w-[80px]" title="{{ $det->other_deduction_reason }}">{{ $det->other_deduction_reason }}</div>
+                                                <div class="text-[9px] text-rose-400 font-normal truncate max-w-[80px]"
+                                                    title="{{ $det->other_deduction_reason }}">
+                                                    {{ $det->other_deduction_reason }}</div>
                                             @endif
                                         @else
                                             <span class="text-slate-300">-</span>
@@ -340,6 +387,20 @@
                                     </td>
                                     <td class="py-2.5 px-4 text-center whitespace-nowrap">
                                         <div class="flex items-center justify-center gap-1.5" x-data="{ showPlot: false }">
+                                            <button type="button"
+                                                @click="$dispatch('open-edit-detail-modal', {
+                                                    detailId: {{ $det->id }},
+                                                    payrollId: {{ $payroll->id }},
+                                                    workerName: '{{ addslashes($det->worker ? $det->worker->name : 'Pekerja') }}',
+                                                    grossAmount: {{ $det->gross_amount }},
+                                                    kasbonDeduction: {{ $det->kasbon_deduction }},
+                                                    otherDeduction: {{ $det->other_deduction ?? 0 }},
+                                                    otherReason: '{{ addslashes($det->other_deduction_reason ?? '') }}'
+                                                })"
+                                                class="text-slate-400 hover:text-primary-600 p-1 rounded-lg hover:bg-slate-100 transition-all"
+                                                title="Edit Total Gaji Pekerja Ini">
+                                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                            </button>
                                             @if (!$isPaid)
                                                 <button type="button"
                                                     @click="$dispatch('open-pay-modal', {

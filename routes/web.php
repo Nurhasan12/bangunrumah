@@ -105,6 +105,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('payroll/generate',                          [PayrollController::class, 'generate'])->name('payroll.generate');
             Route::put('payroll/{payroll}/status',                   [PayrollController::class, 'updateStatus'])->name('payroll.status');
             Route::put('payroll/{payroll}/details/{detail}/status',  [PayrollController::class, 'updateDetailStatus'])->name('payroll.detail-status');
+            Route::put('payroll/{payroll}/details/{detail}',         [PayrollController::class, 'updateDetail'])->name('payroll.detail-update');
+            Route::post('payroll/{payroll}/add-detail',              [PayrollController::class, 'addExtraDetail'])->name('payroll.add-detail');
             Route::post('payroll/{payroll}/pay-all',                 [PayrollController::class, 'payAll'])->name('payroll.pay-all');
             Route::delete('payroll/{payroll}',                       [PayrollController::class, 'destroy'])->name('payroll.destroy');
 

@@ -189,7 +189,7 @@ class ProjectReportController extends Controller
             'workCategories.materials',
             'disbursements',
             'materialPurchases',
-            'mandorWithdrawals.user',
+            'mandorWithdrawals.recordedBy',
             'creator',
         ]);
 
@@ -198,6 +198,7 @@ class ProjectReportController extends Controller
             ->get();
 
         $mandorWithdrawals = $project->mandorWithdrawals()
+            ->with(['recordedBy', 'user'])
             ->latest('date')
             ->get();
 

@@ -26,7 +26,7 @@ class MaterialPurchaseController extends Controller
             'toko'                 => 'nullable|string',
             'allocation_mode'      => 'required|in:otomatis,manual',
             'allocations'          => 'nullable|array',
-            'rab_status'           => 'nullable|in:rab_awal,belum_disepakati,pekerjaan_tambahan',
+            'rab_status'           => 'nullable',
             'rab_note'             => 'nullable|string',
         ]);
 
@@ -77,7 +77,7 @@ class MaterialPurchaseController extends Controller
             'toko'                 => 'nullable|string',
             'allocation_mode'      => 'required|in:otomatis,manual',
             'allocations'          => 'nullable|array',
-            'rab_status'           => 'nullable|in:rab_awal,belum_disepakati,pekerjaan_tambahan',
+            'rab_status'           => 'nullable',
             'rab_note'             => 'nullable|string',
         ]);
 

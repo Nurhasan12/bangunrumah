@@ -41,7 +41,7 @@ class WorkItemController extends Controller
             'jasa_terpakai'    => 'nullable|integer|min:0',
             'detail_tahapan'   => 'nullable|string',
             'catatan'          => 'nullable|string',
-            'rab_status'       => 'nullable|in:rab_awal,belum_disepakati,pekerjaan_tambahan',
+            'rab_status'       => 'nullable|in:rab_awal,belum_dianggarkan,pekerjaan_tambahan',
             'rab_note'         => 'nullable|string',
         ]);
         $v['jasa_terpakai'] = $v['jasa_terpakai'] ?? 0;
@@ -77,7 +77,7 @@ class WorkItemController extends Controller
             'jasa_terpakai'    => 'nullable|integer|min:0',
             'detail_tahapan'   => 'nullable|string',
             'catatan'          => 'nullable|string',
-            'rab_status'       => 'nullable|in:rab_awal,belum_disepakati,pekerjaan_tambahan',
+            'rab_status'       => 'nullable|in:rab_awal,belum_dianggarkan,pekerjaan_tambahan',
             'rab_note'         => 'nullable|string',
         ]);
 

@@ -199,7 +199,7 @@
                         <select name="rab_status" x-model="rabStatus"
                             class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 bg-white font-medium">
                             <option value="rab_awal">Standard RAB (Awal)</option>
-                            <option value="belum_disepakati">⏳ Belum Disepakati RAB (Dibelikan Dulu)</option>
+                            <option value="belum_dianggarkan">⏳ Belum Dianggarkan di RAB (Dibelikan Dulu)</option>
                             <option value="pekerjaan_tambahan">➕ Belanja Tambahan (Addendum)</option>
                         </select>
                     </div>
@@ -552,7 +552,7 @@
                         <select name="rab_status" x-model="rabStatus"
                             class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-amber-400 bg-white font-medium">
                             <option value="rab_awal">Standard RAB (Awal)</option>
-                            <option value="belum_disepakati">⏳ Belum Disepakati RAB (Dibelikan Dulu)</option>
+                            <option value="belum_dianggarkan">⏳ Belum Dianggarkan di RAB (Dibelikan Dulu)</option>
                             <option value="pekerjaan_tambahan">➕ Belanja Tambahan (Addendum)</option>
                         </select>
                     </div>

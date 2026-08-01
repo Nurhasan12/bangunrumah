@@ -165,27 +165,39 @@
                                             $bc = $badgeMap[$item->status] ?? 'bg-slate-100 text-slate-500';
                                         @endphp
                                         <tr class="hover:bg-slate-50/70 transition-colors group {{ $rowBg }}">
+                                            <!-- Kolom 1: Hanya Nama Item & Catatan -->
                                             <td class="px-4 py-3 font-medium text-slate-800 min-w-[140px]">
-                                                <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span>{{ $item->name }}</span>
-                                                    @if($item->rab_status && $item->rab_status !== 'rab_awal')
-                                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-extrabold border {{ $item->rabBadgeClass() }}"
-                                                            @if($item->rab_note) title="{{ $item->rab_note }}" @endif>
+                                                <div>{{ $item->name }}</div>
+                                                @if ($item->rab_note && $item->rab_status !== 'rab_awal')
+                                                    <div class="text-[10px] text-slate-500 font-normal italic mt-0.5">💬
+                                                        {{ $item->rab_note }}</div>
+                                                @endif
+                                            </td>
+
+                                            <!-- Kolom 2: Budget Jasa + Status RAB (Dibuat berjejeran di sini) -->
+                                            <td
+                                                class="px-3 py-3 text-right font-medium text-slate-700 whitespace-nowrap">
+                                                <div class="flex items-center justify-end gap-2">
+                                                    <!-- Badge Status RAB disisipkan sebelum nominal -->
+                                                    @if ($item->rab_status && $item->rab_status !== 'rab_awal')
+                                                        <span
+                                                            class="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-extrabold border {{ $item->rabBadgeClass() }}"
+                                                            @if ($item->rab_note) title="{{ $item->rab_note }}" @endif>
                                                             {{ $item->rabStatusLabel() }}
                                                         </span>
                                                     @endif
+
+                                                    <!-- Nominal Jasa -->
+                                                    <span>Rp {{ number_format($item->budget_jasa) }}</span>
                                                 </div>
-                                                @if($item->rab_note && $item->rab_status !== 'rab_awal')
-                                                    <div class="text-[10px] text-slate-500 font-normal italic mt-0.5">💬 {{ $item->rab_note }}</div>
-                                                @endif
                                             </td>
-                                            <td
-                                                class="px-3 py-3 text-right font-medium text-slate-700 whitespace-nowrap">
-                                                Rp
-                                                {{ number_format($item->budget_jasa) }}</td>
+
+                                            <!-- Kolom 3: Status Utama -->
                                             <td class="px-3 py-3 text-center whitespace-nowrap">
                                                 <span
-                                                    class="inline-flex items-center justify-center w-24 px-2 py-0.5 rounded-full text-[10px] font-bold {{ $bc }}">{{ $item->statusLabel() }}</span>
+                                                    class="inline-flex items-center justify-center w-24 px-2 py-0.5 rounded-full text-[10px] font-bold {{ $bc }}">
+                                                    {{ $item->statusLabel() }}
+                                                </span>
                                             </td>
                                             <td class="px-3 py-3 min-w-[110px]">
                                                 <div class="flex items-center gap-2">

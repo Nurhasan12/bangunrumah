@@ -141,12 +141,12 @@
         <div>
             &copy; {{ date('Y') }} bangunrumah.biz.id — All rights reserved.
         </div>
-        <div class="flex items-center gap-4">
+        {{-- <div class="flex items-center gap-4">
             <a href="{{ route('login') }}" class="hover:text-slate-300 transition-colors flex items-center gap-1.5">
                 <i data-lucide="lock" class="w-3.5 h-3.5"></i>
                 <span>Akses Admin</span>
             </a>
-        </div>
+        </div> --}}
     </footer>
 
     <script>
