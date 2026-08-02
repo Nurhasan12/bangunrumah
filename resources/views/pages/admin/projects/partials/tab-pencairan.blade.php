@@ -8,6 +8,9 @@
         $sisaKas = $project->sisaKasTangan();
         $totalPriveJasa = $project->totalMandorWithdrawalsJasa();
         $totalPriveBahan = $project->totalMandorWithdrawalsBahan();
+        $totalPriveProfit = $project->totalMandorWithdrawalsProfit();
+        $totalProfitBelanja = $project->totalProfitBelanja();
+        $sisaProfitBelanja = $project->sisaProfitBelanja();
     @endphp
 
     {{-- Top Cashflow Summary Cards --}}
@@ -182,13 +185,32 @@
                     Penarikan Profit Mandor (Prive)
                 </h3>
                 <p class="text-xs text-slate-500 mt-0.5">
-                    Pencatatan penarikan dana keuntungan mandor di tengah jalan dari pilihan <strong>Duit Jasa</strong> atau <strong>Duit Bahan</strong>.
+                    Pencatatan penarikan dana keuntungan mandor dari <strong>Profit Belanja Material</strong>, <strong>Duit Jasa</strong>, atau <strong>Duit Bahan</strong>.
                 </p>
             </div>
             <button @click="$dispatch('open-modal','add-prive-modal')"
                 class="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-sm shrink-0">
                 <i data-lucide="plus" class="w-4 h-4"></i> Catat Penarikan Profit (Prive)
             </button>
+        </div>
+
+        {{-- Profit Belanja Material Breakdown Card --}}
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-3.5 bg-purple-50/80 rounded-xl border border-purple-200">
+                <span class="text-[10px] font-bold text-purple-900 uppercase block">Total Profit Margin Belanja</span>
+                <span class="text-base font-extrabold text-purple-950 mt-0.5 block">Rp {{ number_format($totalProfitBelanja) }}</span>
+                <span class="text-[10px] text-purple-700">Margin dari transaksi belanja bahan</span>
+            </div>
+            <div class="p-3.5 bg-purple-100/70 rounded-xl border border-purple-200">
+                <span class="text-[10px] font-bold text-purple-900 uppercase block">Total Profit Ditarik (Prive)</span>
+                <span class="text-base font-extrabold text-purple-800 mt-0.5 block">Rp {{ number_format($totalPriveProfit) }}</span>
+                <span class="text-[10px] text-purple-700">Penarikan dari kategori Profit Belanja</span>
+            </div>
+            <div class="p-3.5 bg-purple-50/80 rounded-xl border border-purple-200">
+                <span class="text-[10px] font-bold text-purple-900 uppercase block">Sisa Profit Belanja Tersedia</span>
+                <span class="text-base font-black text-purple-700 mt-0.5 block">Rp {{ number_format($sisaProfitBelanja) }}</span>
+                <span class="text-[10px] text-purple-700">Sisa saldo profit yang dapat ditarik</span>
+            </div>
         </div>
 
         @if ($mandorWithdrawals->isEmpty())
@@ -218,7 +240,7 @@
                                 </td>
                                 <td class="px-3 py-3.5">
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold
-                                        {{ $w->fund_source === 'jasa' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800' }}">
+                                        {{ $w->fund_source === 'jasa' ? 'bg-blue-100 text-blue-800' : ($w->fund_source === 'bahan' ? 'bg-emerald-100 text-emerald-800' : 'bg-purple-100 text-purple-800 border border-purple-200') }}">
                                         {{ $w->fundSourceLabel() }}
                                     </span>
                                 </td>

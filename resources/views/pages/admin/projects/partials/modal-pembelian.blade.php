@@ -19,10 +19,38 @@
     purpose: '',
     unitPrice: 0,
     profitPerUnit: 0,
+    profitType: 'nominal',
+    profitPercent: 0,
     quantity: 1,
     unit: 'sak',
     supplier: '',
     allocations: {},
+    updateFromNominal() {
+        let p = parseFloat(this.profitPerUnit) || 0;
+        let u = parseFloat(this.unitPrice) || 0;
+        this.profitPercent = (u > 0 && p > 0) ? parseFloat(((p / u) * 100).toFixed(2)) : 0;
+    },
+    updateFromPercent() {
+        let pct = parseFloat(this.profitPercent) || 0;
+        let u = parseFloat(this.unitPrice) || 0;
+        this.profitPerUnit = Math.round((u * pct) / 100);
+    },
+    setProfitType(type) {
+        this.profitType = type;
+        if (type === 'percent') {
+            this.updateFromNominal();
+        } else {
+            this.updateFromPercent();
+        }
+    },
+    onUnitPriceChange() {
+        if (this.profitType === 'percent') {
+            this.updateFromPercent();
+        } else {
+            this.updateFromNominal();
+        }
+        this.autoPlot();
+    },
     get totalPrice() {
         return (parseFloat(this.unitPrice) || 0) * (parseFloat(this.quantity) || 0);
     },
@@ -129,7 +157,7 @@
                 <div class="grid grid-cols-3 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Satuan Beli (Rp) *</label>
-                        <input type="number" name="unit_price" x-model.number="unitPrice" @input="autoPlot()" required
+                        <input type="number" name="unit_price" x-model.number="unitPrice" @input="onUnitPriceChange()" required
                             min="0" placeholder="75000"
                             class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-emerald-500 font-bold">
                     </div>
@@ -151,17 +179,58 @@
                     <div class="flex items-center justify-between">
                         <label class="block text-xs font-bold text-purple-900">Profit / Margin per Satuan
                             (Opsional)</label>
-                        <span
-                            class="text-[10px] text-purple-600 bg-purple-100 px-2 py-0.5 rounded-md font-semibold">Internal
-                            Owner</span>
+                        <div class="flex items-center gap-2">
+                            <div class="inline-flex p-0.5 bg-purple-100/80 rounded-lg border border-purple-200 text-[10px] font-bold">
+                                <button type="button" @click="setProfitType('nominal')"
+                                    :class="profitType === 'nominal' ? 'bg-purple-700 text-white shadow-sm' : 'text-purple-700 hover:text-purple-900'"
+                                    class="px-2 py-0.5 rounded transition-all">
+                                    Rp
+                                </button>
+                                <button type="button" @click="setProfitType('percent')"
+                                    :class="profitType === 'percent' ? 'bg-purple-700 text-white shadow-sm' : 'text-purple-700 hover:text-purple-900'"
+                                    class="px-2 py-0.5 rounded transition-all">
+                                    %
+                                </button>
+                            </div>
+                            <span class="text-[10px] text-purple-600 bg-purple-100 px-2 py-0.5 rounded-md font-semibold">Internal Owner</span>
+                        </div>
                     </div>
-                    <input type="number" name="profit_per_unit" x-model.number="profitPerUnit" @input="autoPlot()"
-                        min="0" placeholder="0 (cth: 1000 per sak)"
-                        class="w-full rounded-lg border border-purple-200 px-3 py-2 text-xs font-bold text-purple-900 focus:ring-2 focus:ring-purple-500 bg-white">
-                    <div class="flex items-center justify-between text-[11px] font-semibold text-purple-700 pt-1"
-                        x-show="profitPerUnit > 0">
-                        <span>Estimasi Total Profit Transaksi Ini:</span>
-                        <strong class="text-purple-900 font-black" x-text="fmt(totalProfit)"></strong>
+
+                    <input type="hidden" name="profit_per_unit" :value="profitPerUnit">
+
+                    <div x-show="profitType === 'nominal'" class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-xs font-bold text-purple-500">Rp</span>
+                        <input type="number" x-model.number="profitPerUnit" @input="updateFromNominal(); autoPlot()"
+                            min="0" placeholder="0 (cth: 1000 per sak)"
+                            class="w-full rounded-lg border border-purple-200 pl-9 pr-3 py-2 text-xs font-bold text-purple-900 focus:ring-2 focus:ring-purple-500 bg-white">
+                    </div>
+
+                    <div x-show="profitType === 'percent'" class="relative">
+                        <input type="number" x-model.number="profitPercent" @input="updateFromPercent(); autoPlot()"
+                            min="0" max="1000" step="any" placeholder="0 (cth: 10%)"
+                            class="w-full rounded-lg border border-purple-200 pl-3 pr-8 py-2 text-xs font-bold text-purple-900 focus:ring-2 focus:ring-purple-500 bg-white">
+                        <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-xs font-bold text-purple-500">%</span>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] font-semibold text-purple-700 pt-0.5">
+                        <div>
+                            <template x-if="profitType === 'percent' && unitPrice > 0 && profitPercent > 0">
+                                <span class="text-purple-700 text-[10px]">
+                                    <i data-lucide="calculator" class="w-3 h-3 inline"></i>
+                                    <span x-text="profitPercent + '% x ' + fmt(unitPrice) + ' = ' + fmt(profitPerUnit) + '/' + (unit || 'satuan')"></span>
+                                </span>
+                            </template>
+                            <template x-if="profitType === 'nominal' && unitPrice > 0 && profitPerUnit > 0 && profitPercent > 0">
+                                <span class="text-purple-700 text-[10px]">
+                                    <i data-lucide="calculator" class="w-3 h-3 inline"></i>
+                                    <span x-text="'Setara ~' + profitPercent + '% dari harga beli'"></span>
+                                </span>
+                            </template>
+                        </div>
+                        <div x-show="profitPerUnit > 0">
+                            <span>Estimasi Total Profit Transaksi Ini:</span>
+                            <strong class="text-purple-900 font-black" x-text="fmt(totalProfit)"></strong>
+                        </div>
                     </div>
                 </div>
 
@@ -361,10 +430,38 @@
     purpose: '',
     unitPrice: 0,
     profitPerUnit: 0,
+    profitType: 'nominal',
+    profitPercent: 0,
     quantity: 1,
     unit: 'sak',
     supplier: '',
     allocations: {},
+    updateFromNominal() {
+        let p = parseFloat(this.profitPerUnit) || 0;
+        let u = parseFloat(this.unitPrice) || 0;
+        this.profitPercent = (u > 0 && p > 0) ? parseFloat(((p / u) * 100).toFixed(2)) : 0;
+    },
+    updateFromPercent() {
+        let pct = parseFloat(this.profitPercent) || 0;
+        let u = parseFloat(this.unitPrice) || 0;
+        this.profitPerUnit = Math.round((u * pct) / 100);
+    },
+    setProfitType(type) {
+        this.profitType = type;
+        if (type === 'percent') {
+            this.updateFromNominal();
+        } else {
+            this.updateFromPercent();
+        }
+    },
+    onUnitPriceChange() {
+        if (this.profitType === 'percent') {
+            this.updateFromPercent();
+        } else {
+            this.updateFromNominal();
+        }
+        this.autoPlot();
+    },
     get totalPrice() {
         return (parseFloat(this.unitPrice) || 0) * (parseFloat(this.quantity) || 0);
     },
@@ -412,6 +509,8 @@
         purpose = $event.detail.purpose;
         unitPrice = $event.detail.unit_price;
         profitPerUnit = $event.detail.profit_per_unit || 0;
+        profitType = 'nominal';
+        updateFromNominal();
         quantity = $event.detail.quantity;
         unit = $event.detail.satuan || $event.detail.unit || '';
         supplier = $event.detail.toko || $event.detail.supplier || '';
@@ -485,7 +584,7 @@
                 <div class="grid grid-cols-3 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Satuan Beli (Rp) *</label>
-                        <input type="number" name="unit_price" x-model.number="unitPrice" @input="autoPlot()"
+                        <input type="number" name="unit_price" x-model.number="unitPrice" @input="onUnitPriceChange()"
                             required min="0"
                             class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-amber-400 font-bold">
                     </div>
@@ -507,17 +606,58 @@
                     <div class="flex items-center justify-between">
                         <label class="block text-xs font-bold text-purple-900">Profit / Margin per Satuan
                             (Opsional)</label>
-                        <span
-                            class="text-[10px] text-purple-600 bg-purple-100 px-2 py-0.5 rounded-md font-semibold">Internal
-                            Owner</span>
+                        <div class="flex items-center gap-2">
+                            <div class="inline-flex p-0.5 bg-purple-100/80 rounded-lg border border-purple-200 text-[10px] font-bold">
+                                <button type="button" @click="setProfitType('nominal')"
+                                    :class="profitType === 'nominal' ? 'bg-purple-700 text-white shadow-sm' : 'text-purple-700 hover:text-purple-900'"
+                                    class="px-2 py-0.5 rounded transition-all">
+                                    Rp
+                                </button>
+                                <button type="button" @click="setProfitType('percent')"
+                                    :class="profitType === 'percent' ? 'bg-purple-700 text-white shadow-sm' : 'text-purple-700 hover:text-purple-900'"
+                                    class="px-2 py-0.5 rounded transition-all">
+                                    %
+                                </button>
+                            </div>
+                            <span class="text-[10px] text-purple-600 bg-purple-100 px-2 py-0.5 rounded-md font-semibold">Internal Owner</span>
+                        </div>
                     </div>
-                    <input type="number" name="profit_per_unit" x-model.number="profitPerUnit" @input="autoPlot()"
-                        min="0" placeholder="0 (cth: 1000 per sak)"
-                        class="w-full rounded-lg border border-purple-200 px-3 py-2 text-xs font-bold text-purple-900 focus:ring-2 focus:ring-purple-500 bg-white">
-                    <div class="flex items-center justify-between text-[11px] font-semibold text-purple-700 pt-1"
-                        x-show="profitPerUnit > 0">
-                        <span>Estimasi Total Profit Transaksi Ini:</span>
-                        <strong class="text-purple-900 font-black" x-text="fmt(totalProfit)"></strong>
+
+                    <input type="hidden" name="profit_per_unit" :value="profitPerUnit">
+
+                    <div x-show="profitType === 'nominal'" class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-xs font-bold text-purple-500">Rp</span>
+                        <input type="number" x-model.number="profitPerUnit" @input="updateFromNominal(); autoPlot()"
+                            min="0" placeholder="0 (cth: 1000 per sak)"
+                            class="w-full rounded-lg border border-purple-200 pl-9 pr-3 py-2 text-xs font-bold text-purple-900 focus:ring-2 focus:ring-purple-500 bg-white">
+                    </div>
+
+                    <div x-show="profitType === 'percent'" class="relative">
+                        <input type="number" x-model.number="profitPercent" @input="updateFromPercent(); autoPlot()"
+                            min="0" max="1000" step="any" placeholder="0 (cth: 10%)"
+                            class="w-full rounded-lg border border-purple-200 pl-3 pr-8 py-2 text-xs font-bold text-purple-900 focus:ring-2 focus:ring-purple-500 bg-white">
+                        <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-xs font-bold text-purple-500">%</span>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] font-semibold text-purple-700 pt-0.5">
+                        <div>
+                            <template x-if="profitType === 'percent' && unitPrice > 0 && profitPercent > 0">
+                                <span class="text-purple-700 text-[10px]">
+                                    <i data-lucide="calculator" class="w-3 h-3 inline"></i>
+                                    <span x-text="profitPercent + '% x ' + fmt(unitPrice) + ' = ' + fmt(profitPerUnit) + '/' + (unit || 'satuan')"></span>
+                                </span>
+                            </template>
+                            <template x-if="profitType === 'nominal' && unitPrice > 0 && profitPerUnit > 0 && profitPercent > 0">
+                                <span class="text-purple-700 text-[10px]">
+                                    <i data-lucide="calculator" class="w-3 h-3 inline"></i>
+                                    <span x-text="'Setara ~' + profitPercent + '% dari harga beli'"></span>
+                                </span>
+                            </template>
+                        </div>
+                        <div x-show="profitPerUnit > 0">
+                            <span>Estimasi Total Profit Transaksi Ini:</span>
+                            <strong class="text-purple-900 font-black" x-text="fmt(totalProfit)"></strong>
+                        </div>
                     </div>
                 </div>
 
@@ -732,19 +872,26 @@
         @php
             $profitablePurchases = $project->materialPurchases->filter(fn($p) => $p->profit_per_unit > 0);
             $grandTotalProfitBelanja = $profitablePurchases->sum(fn($p) => $p->totalProfit());
+            $priveProfitBelanja = $project->totalMandorWithdrawalsProfit();
+            $sisaProfitBelanja = max(0, $grandTotalProfitBelanja - $priveProfitBelanja);
         @endphp
 
         <div class="p-6 overflow-y-auto space-y-4 flex-1">
-            <div class="bg-purple-50 border border-purple-200 rounded-xl p-4 flex items-center justify-between">
-                <div>
-                    <span class="text-xs font-bold text-purple-900 uppercase block">Total Akumulasi Profit Belanja
-                        Material Proyek</span>
-                    <span class="text-[10px] text-purple-700">Dihitung dari {{ $profitablePurchases->count() }}
-                        transaksi belanja yang disetting margin profit</span>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="bg-purple-50 border border-purple-200 rounded-xl p-3.5">
+                    <span class="text-[10px] font-bold text-purple-900 uppercase block">Total Profit Belanja</span>
+                    <span class="text-base font-black text-purple-950 mt-0.5 block">Rp {{ number_format($grandTotalProfitBelanja) }}</span>
+                    <span class="text-[10px] text-purple-700">Dari {{ $profitablePurchases->count() }} transaksi</span>
                 </div>
-                <div class="text-right">
-                    <span class="text-lg font-black text-purple-950 block">Rp
-                        {{ number_format($grandTotalProfitBelanja) }}</span>
+                <div class="bg-purple-100/70 border border-purple-200 rounded-xl p-3.5">
+                    <span class="text-[10px] font-bold text-purple-900 uppercase block">Telah Ditarik (Prive)</span>
+                    <span class="text-base font-black text-purple-800 mt-0.5 block">Rp {{ number_format($priveProfitBelanja) }}</span>
+                    <span class="text-[10px] text-purple-700">Prive profit ditarik</span>
+                </div>
+                <div class="bg-purple-50 border border-purple-200 rounded-xl p-3.5">
+                    <span class="text-[10px] font-bold text-purple-900 uppercase block">Sisa Profit Belanja</span>
+                    <span class="text-base font-black text-purple-700 mt-0.5 block">Rp {{ number_format($sisaProfitBelanja) }}</span>
+                    <span class="text-[10px] text-purple-700">Saldo profit tersedia</span>
                 </div>
             </div>
 

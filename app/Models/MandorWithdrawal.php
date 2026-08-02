@@ -42,9 +42,10 @@ class MandorWithdrawal extends Model
     public function fundSourceLabel(): string
     {
         return match ($this->fund_source) {
-            'jasa'  => 'Duit Jasa',
-            'bahan' => 'Duit Bahan',
-            default => 'Duit Jasa',
+            'jasa'   => 'Duit Jasa',
+            'bahan'  => 'Duit Bahan',
+            'profit' => 'Profit Belanja Material',
+            default  => 'Duit Jasa',
         };
     }
 }

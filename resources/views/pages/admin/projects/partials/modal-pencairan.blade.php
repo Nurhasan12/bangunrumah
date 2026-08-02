@@ -206,14 +206,31 @@
 </div>
 
 {{-- Modal: Catat Penarikan Profit (Prive Mandor) --}}
-<div x-data="{ open: false }" x-show="open"
+<div x-data="{
+    open: false,
+    fundSource: 'profit',
+    amount: 0,
+    sisaKas: {{ $project->sisaKasTangan() }},
+    totalProfit: {{ $project->totalProfitBelanja() }},
+    priveProfit: {{ $project->totalMandorWithdrawalsProfit() }},
+    sisaProfit: {{ $project->sisaProfitBelanja() }},
+    get maxLimit() {
+        if (this.fundSource === 'profit') {
+            return Math.min(this.sisaKas, this.sisaProfit);
+        }
+        return this.sisaKas;
+    },
+    get isInvalid() {
+        return (parseFloat(this.amount) || 0) > this.maxLimit || (parseFloat(this.amount) || 0) <= 0 || this.maxLimit < 0;
+    }
+}" x-show="open"
     @open-modal.window="if ($event.detail === 'add-prive-modal') open = true" @close-modal.window="open = false"
     @keydown.escape.window="open = false"
     class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" x-cloak>
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-200" @click.stop>
-        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                <i data-lucide="coins" class="w-4 h-4 text-purple-600"></i>
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-200 overflow-hidden" @click.stop>
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-purple-50/60">
+            <h3 class="text-sm font-bold text-purple-950 flex items-center gap-2">
+                <i data-lucide="coins" class="w-4.5 h-4.5 text-purple-600"></i>
                 Catat Penarikan Profit / Prive Mandor
             </h3>
             <button @click="open = false" type="button"
@@ -226,41 +243,75 @@
             @csrf
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Sumber Pemotongan *</label>
-                <select name="fund_source" required
-                    class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-purple-500 bg-white">
+                <select name="fund_source" x-model="fundSource" required
+                    class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-purple-500 bg-white font-semibold">
+                    <option value="profit">🟣 Profit Belanja (Prive Mandor dari Margin Belanja Material)</option>
                     <option value="jasa">🔵 Duit Jasa (Prive Mandor dari Margin Jasa)</option>
                     <option value="bahan">🟢 Duit Bahan (Prive Mandor dari Anggaran Bahan)</option>
                 </select>
                 <p class="text-[10px] text-slate-400 mt-1">
-                    * Penarikan ini akan mengurangi Sisa Kas Tangan dan memotong sisa margin profit yang bersangkutan.
+                    * Penarikan ini mengurangi Sisa Kas Tangan tanpa menambah biaya real fisik material/upah.
                 </p>
+            </div>
+
+            {{-- Live balance indicators & alerts --}}
+            <div class="p-3 bg-purple-50/70 rounded-xl border border-purple-100 space-y-1.5 text-xs">
+                <div class="flex items-center justify-between text-purple-900 font-bold">
+                    <span>Sisa Kas Tangan (Tunai Tersedia):</span>
+                    <span class="font-extrabold text-sm" :class="sisaKas < 0 ? 'text-rose-600' : 'text-purple-950'">
+                        Rp {{ number_format($project->sisaKasTangan()) }}
+                    </span>
+                </div>
+
+                <template x-if="fundSource === 'profit'">
+                    <div class="pt-2 border-t border-purple-200/60 space-y-1 text-[11px] font-medium text-purple-800">
+                        <div class="flex items-center justify-between">
+                            <span>Total Profit Belanja Material:</span>
+                            <span class="font-bold">Rp {{ number_format($project->totalProfitBelanja()) }}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-purple-700">
+                            <span>Telah Ditarik via Prive Profit:</span>
+                            <span class="font-bold">Rp {{ number_format($project->totalMandorWithdrawalsProfit()) }}</span>
+                        </div>
+                        <div class="flex items-center justify-between font-bold text-purple-950 pt-1 border-t border-purple-200/50">
+                            <span>Sisa Profit Belanja Tersedia:</span>
+                            <span class="font-black text-purple-700">Rp {{ number_format($project->sisaProfitBelanja()) }}</span>
+                        </div>
+                    </div>
+                </template>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Penarikan *</label>
                     <input type="date" name="date" value="{{ today()->toDateString() }}" required
-                        class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-purple-500">
+                        class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-purple-500 font-medium">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal (Rp) *</label>
-                    <input type="number" name="amount" required min="1" placeholder="Contoh: 1000000"
+                    <input type="number" name="amount" x-model.number="amount" required min="1" placeholder="Contoh: 1000000"
                         class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-purple-700 focus:ring-2 focus:ring-purple-500">
                 </div>
+            </div>
+
+            <div x-show="amount > maxLimit && maxLimit >= 0" class="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-[11px] font-semibold flex items-center gap-1.5">
+                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+                <span>Nominal penarikan (Rp <span x-text="Number(amount || 0).toLocaleString('id-ID')"></span>) melebihi batas saldo yang tersedia (Rp <span x-text="Number(maxLimit || 0).toLocaleString('id-ID')"></span>)!</span>
             </div>
 
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan / Keperluan (Opsional)</label>
                 <input type="text" name="notes"
-                    placeholder="Contoh: Tarik profit termin 1 untuk kebutuhan kantor"
+                    placeholder="Contoh: Tarik profit belanja material untuk kebutuhan operasional"
                     class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-purple-500">
             </div>
 
             <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
                 <button type="button" @click="open = false"
                     class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-all">Batal</button>
-                <button type="submit"
-                    class="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs px-5 py-2 rounded-xl transition-all shadow-sm flex items-center gap-1.5">
+                <button type="submit" :disabled="isInvalid"
+                    :class="isInvalid ? 'bg-purple-300 cursor-not-allowed text-white' : 'bg-purple-600 hover:bg-purple-700 text-white'"
+                    class="font-bold text-xs px-5 py-2 rounded-xl transition-all shadow-sm flex items-center gap-1.5">
                     <i data-lucide="check" class="w-4 h-4"></i> Simpan Penarikan Profit
                 </button>
             </div>
