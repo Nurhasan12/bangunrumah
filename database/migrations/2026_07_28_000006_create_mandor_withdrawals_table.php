@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('mandor_withdrawals', function (Blueprint $table) {
             $table->id();
             $table->foreignId('project_id')->constrained()->onDelete('cascade');
-            $table->enum('fund_source', ['jasa', 'bahan'])->default('jasa');
+            $table->string('fund_source', 50)->nullable();
             $table->bigInteger('amount');
             $table->date('date');
             $table->text('notes')->nullable();
