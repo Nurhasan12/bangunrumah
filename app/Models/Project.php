@@ -204,7 +204,7 @@ class Project extends Model
             ->where('status', 'dibayar')
             ->sum('net_amount');
 
-        $prive = $this->totalMandorWithdrawalsOperational();
+        $prive = $this->totalMandorWithdrawals();
 
         return $bahan + $kasbon + $payroll + $prive;
     }
@@ -212,6 +212,28 @@ class Project extends Model
     public function sisaKasTangan(): int
     {
         return $this->totalDanaCair() - $this->totalPengeluaranReal();
+    }
+
+    /** Total pengeluaran real + prive mandor + sisa profit belanja belum ditarik */
+    public function totalPengeluaranNett(): int
+    {
+        $sisaProfitUnwithdrawn = max(0, $this->totalProfitBelanja() - $this->totalMandorWithdrawalsProfit());
+        return $this->totalPengeluaranReal() + $sisaProfitUnwithdrawn;
+    }
+
+    /** Sisa kas bersih (Dana cair dikurangi real pekerjaan, prive mandor, dan profit) */
+    public function sisaKasNett(): int
+    {
+        return $this->totalDanaCair() - $this->totalPengeluaranNett();
+    }
+
+    /** Total anggaran estimasi (atau gabungan budget_jasa + budget_bahan) */
+    public function totalBudgetEstimate(): int
+    {
+        if ($this->total_budget_estimate > 0) {
+            return $this->total_budget_estimate;
+        }
+        return $this->totalBudgetJasa() + $this->totalBudgetBahan();
     }
 
     /** Total anggaran jasa dari database proyek (atau kalkulasi work_items) */
@@ -228,25 +250,14 @@ class Project extends Model
         return (int) $categories->flatMap(fn($cat) => $cat->workItems ?? collect())->sum('budget_jasa');
     }
 
-    /** Total jasa terpakai */
+    /** Total jasa terpakai (Murni dari alokasi plotting pembayaran gaji / payroll) */
     public function totalJasaTerpakai(): int
     {
         $categories = $this->relationLoaded('workCategories')
             ? $this->workCategories
             : $this->workCategories()->with('workItems')->get();
 
-        $fromWorkItems = (int) $categories->flatMap(fn($cat) => $cat->workItems ?? collect())->sum('jasa_terpakai');
-
-        $fromPaidPayrollGross = (int) PayrollDetail::whereHas('payroll', fn($q) => $q->where('project_id', $this->id))
-            ->where('status', 'dibayar')
-            ->sum('gross_amount');
-
-        $kasbonJasaAktif = (int) $this->kasbons()
-            ->where('fund_source', 'jasa')
-            ->get()
-            ->sum(fn($k) => $k->sisaKasbon());
-
-        return max($fromWorkItems, $fromPaidPayrollGross + $kasbonJasaAktif);
+        return (int) $categories->flatMap(fn($cat) => $cat->workItems ?? collect())->sum('jasa_terpakai');
     }
 
     /** Total anggaran bahan dari database proyek (atau kalkulasi materials) */
@@ -281,7 +292,7 @@ class Project extends Model
             : $this->workCategories()->with('materials')->get();
 
         return (int) $categories->flatMap(fn($cat) => $cat->materials ?? collect())
-            ->sum(fn($m) => (int) ($m->bahan_terpakai * $m->unit_price));
+            ->sum(fn($m) => $m->totalUangTerpakai());
     }
 
     /** Sisa anggaran jasa setelah dikurangi terpakai & prive mandor jasa */
@@ -299,7 +310,7 @@ class Project extends Model
     /** Sisa anggaran total setelah dikurangi terpakai & prive mandor total */
     public function sisaBudgetTotal(): int
     {
-        return $this->total_budget_estimate - ($this->totalJasaTerpakai() + $this->totalBahanTerpakai() + $this->totalMandorWithdrawals());
+        return $this->totalBudgetEstimate() - ($this->totalJasaTerpakai() + $this->totalBahanTerpakai() + $this->totalMandorWithdrawals());
     }
 
     /** Rata-rata progress semua work_items */

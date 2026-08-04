@@ -305,7 +305,7 @@ class ProjectController extends Controller
             }
 
             $budget = $categories->sum(fn($c) => $c->totalBudgetJasa() + $c->totalBudgetBahan());
-            $terpakai = $categories->sum(fn($c) => $c->totalJasaTerpakai());
+            $terpakai = $categories->sum(fn($c) => $c->totalJasaTerpakai() + $c->totalBahanTerpakai());
 
             $labels[] = $label;
             $budgetData[] = $budget;

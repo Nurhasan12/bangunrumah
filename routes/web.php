@@ -68,9 +68,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('categories/{workCategory}',  [WorkCategoryController::class, 'destroy'])->name('categories.destroy');
 
             // Tracking Jasa (Work Items)
-            Route::post('work-items',               [WorkItemController::class, 'store'])->name('work-items.store');
-            Route::put('work-items/{workItem}',     [WorkItemController::class, 'update'])->name('work-items.update');
-            Route::delete('work-items/{workItem}',  [WorkItemController::class, 'destroy'])->name('work-items.destroy');
+            Route::post('work-items',                          [WorkItemController::class, 'store'])->name('work-items.store');
+            Route::put('work-items/{workItem}',                [WorkItemController::class, 'update'])->name('work-items.update');
+            Route::put('work-items/{workItem}/update-progress', [WorkItemController::class, 'updateProgress'])->name('work-items.update-progress');
+            Route::delete('work-items/{workItem}',             [WorkItemController::class, 'destroy'])->name('work-items.destroy');
 
             // Detail Bahan (Materials)
             Route::post('materials',                [MaterialController::class, 'store'])->name('materials.store');

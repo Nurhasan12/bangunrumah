@@ -228,3 +228,64 @@
         </form>
     </div>
 </div>
+
+{{-- Modal: Update Progress Lapangan Only --}}
+<div x-data="{ open: false, item: { id: 0, name: '', progress_percent: 0, catatan: '' } }" x-show="open"
+    @open-modal.window="if ($event.detail === 'update-progress-modal') open = true"
+    @update-progress-item.window="item = $event.detail; if(window.lucide) setTimeout(() => lucide.createIcons(), 50)" @close-modal.window="open = false" @keydown.escape.window="open = false"
+    class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" x-cloak>
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-200" @click.stop>
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div>
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="percent" class="w-4 h-4 text-emerald-600"></i>
+                    Update Progress Lapangan
+                </h3>
+                <p class="text-[11px] text-slate-500 mt-0.5" x-text="item.name"></p>
+            </div>
+            <button @click="open = false"
+                class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-all">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <form :action="`/admin/projects/{{ $project->id }}/work-items/${item.id}/update-progress`" method="POST" class="p-6 space-y-4">
+            @csrf @method('PUT')
+            
+            <div class="bg-emerald-50/70 border border-emerald-200/80 p-3.5 rounded-xl space-y-2">
+                <div class="flex items-center justify-between">
+                    <label class="text-xs font-bold text-emerald-900">Progress Lapangan (%)</label>
+                    <span class="text-sm font-black text-emerald-700" x-text="`${item.progress_percent || 0}%`"></span>
+                </div>
+                <input type="range" min="0" max="100" step="1" x-model.number="item.progress_percent"
+                    class="w-full h-2 bg-emerald-200 rounded-lg appearance-none cursor-pointer accent-emerald-600">
+                <div class="flex justify-between text-[10px] text-emerald-700 font-medium">
+                    <span>0% (Belum Mulai)</span>
+                    <span>50% (Proses)</span>
+                    <span>100% (Selesai)</span>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Input Persentase Manual (%)</label>
+                <input type="number" step="0.1" min="0" max="100" name="progress_percent" x-model.number="item.progress_percent" required
+                    class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Catatan Progress (Opsional)</label>
+                <input type="text" name="catatan" x-model="item.catatan"
+                    placeholder="Contoh: Pengecoran sudah selesai 80%"
+                    class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+
+            <div class="flex items-center gap-3 pt-2 border-t border-slate-100">
+                <button type="button" @click="open = false"
+                    class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition">Batal</button>
+                <button type="submit"
+                    class="flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i> Simpan Progress
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

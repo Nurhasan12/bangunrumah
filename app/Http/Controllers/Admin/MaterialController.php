@@ -75,13 +75,15 @@ class MaterialController extends Controller
         if ($request->filled('uang_terpakai_rp')) {
             $uangRp = (float) $request->input('uang_terpakai_rp');
             $v['bahan_terpakai'] = $unitPrice > 0 ? round($uangRp / $unitPrice, 4) : 0;
-        } else {
-            $val = (float) ($v['bahan_terpakai'] ?? 0);
+        } elseif ($request->has('bahan_terpakai') && $request->input('bahan_terpakai') !== null) {
+            $val = (float) $v['bahan_terpakai'];
             if ($unitPrice > 0 && $val > ($v['volume'] * 2) && $val >= 1000) {
                 $v['bahan_terpakai'] = round($val / $unitPrice, 4);
             } else {
                 $v['bahan_terpakai'] = $val;
             }
+        } else {
+            $v['bahan_terpakai'] = $material->bahan_terpakai;
         }
 
         $v['profit_per_unit'] = $v['profit_per_unit'] ?? 0;

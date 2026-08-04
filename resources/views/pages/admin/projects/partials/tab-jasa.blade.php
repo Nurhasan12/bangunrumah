@@ -249,7 +249,21 @@
                                             <td class="px-3 py-3 text-center whitespace-nowrap">
                                                 <div
                                                     class="flex items-center justify-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all">
-                                                    {{-- Tombol Edit Item --}}
+                                                    {{-- Tombol Dedicated Update Progress (%) --}}
+                                                    <button x-data
+                                                        @click="$dispatch('update-progress-item', {
+                                                    id: {{ $item->id }},
+                                                    name: '{{ addslashes($item->name) }}',
+                                                    progress_percent: {{ $item->progress_percent }},
+                                                    catatan: '{{ addslashes($item->catatan ?? '') }}'
+                                                }); $dispatch('open-modal','update-progress-modal')"
+                                                        class="text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-1 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 shadow-2xs"
+                                                        title="Update Progress Lapangan (%)">
+                                                        <i data-lucide="percent" class="w-3 h-3 text-emerald-600"></i>
+                                                        <span>Progress</span>
+                                                    </button>
+
+                                                    {{-- Tombol Edit Full Item --}}
                                                     <button x-data
                                                         @click="$dispatch('edit-workitem', {
                                                     id: {{ $item->id }},
@@ -265,7 +279,7 @@
                                                     rab_note: '{{ addslashes($item->rab_note ?? '') }}'
                                                 }); $dispatch('open-modal','edit-workitem-modal')"
                                                         class="text-slate-400 hover:text-primary-600 p-1.5 rounded-lg hover:bg-primary-50 transition-all"
-                                                        title="Edit">
+                                                        title="Edit Full Item">
                                                         <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                                                     </button>
                                                     {{-- Tombol Hapus Item --}}

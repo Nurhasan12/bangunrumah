@@ -125,13 +125,13 @@
                     <span class="text-amber-700 text-[9px] sm:text-[10px] uppercase font-bold block mb-0.5">Total
                         Pengeluaran</span>
                     <span class="font-extrabold text-amber-700 text-xs sm:text-sm">Rp
-                        {{ number_format($project->totalPengeluaranReal()) }}</span>
+                        {{ number_format($project->totalPengeluaranNett()) }}</span>
                 </div>
                 <div
                     class="bg-slate-50 p-3 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-100 col-span-2 sm:col-span-1">
                     <span class="text-slate-500 text-[9px] sm:text-[10px] uppercase font-bold block mb-0.5">Sisa Kas (Ready Cash)</span>
-                    <span class="font-extrabold {{ $project->sisaKasTangan() >= 0 ? 'text-teal-700' : 'text-rose-600' }} text-xs sm:text-sm">
-                        Rp {{ number_format($project->sisaKasTangan()) }}
+                    <span class="font-extrabold {{ $project->sisaKasNett() >= 0 ? 'text-teal-700' : 'text-rose-600' }} text-xs sm:text-sm">
+                        Rp {{ number_format($project->sisaKasNett()) }}
                     </span>
                 </div>
             </div>

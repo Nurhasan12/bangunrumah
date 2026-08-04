@@ -82,7 +82,17 @@ class WorkItemController extends Controller
         ]);
 
         $oldProgress = $workItem->progress_percent;
-        $v['jasa_terpakai'] = $v['jasa_terpakai'] ?? 0;
+        if ($request->has('jasa_terpakai') && $request->input('jasa_terpakai') !== null) {
+            $v['jasa_terpakai'] = (int) $request->input('jasa_terpakai');
+        } else {
+            $v['jasa_terpakai'] = $workItem->jasa_terpakai;
+        }
+
+        $allocSum = (int) \App\Models\PayrollWorkItemAllocation::where('work_item_id', $workItem->id)->sum('amount');
+        if ($allocSum > $v['jasa_terpakai']) {
+            $v['jasa_terpakai'] = $allocSum;
+        }
+
         $workItem->update($v);
 
         if ($oldProgress !== (int) $v['progress_percent']) {
@@ -97,6 +107,43 @@ class WorkItemController extends Controller
         }
 
         return back()->with('success', 'Item pekerjaan berhasil diperbarui!');
+    }
+
+    public function updateProgress(Request $request, Project $project, WorkItem $workItem)
+    {
+        $v = $request->validate([
+            'progress_percent' => 'required|numeric|min:0|max:100',
+            'catatan'          => 'nullable|string',
+        ]);
+
+        $oldProgress = $workItem->progress_percent;
+        $newProgress = (int) round($v['progress_percent']);
+
+        $status = 'proses';
+        if ($newProgress <= 0) {
+            $status = 'belum_mulai';
+        } elseif ($newProgress >= 100) {
+            $status = 'selesai';
+        }
+
+        // MURNI HANYA UPDATE PROGRESS & STATUS (TIDAK MENYENTUH BUDGET / JASA TERPAKAI)
+        $workItem->update([
+            'progress_percent' => $newProgress,
+            'status'           => $status,
+        ]);
+
+        if ($oldProgress !== $newProgress) {
+            ProgressLog::create([
+                'work_item_id' => $workItem->id,
+                'old_progress' => $oldProgress,
+                'new_progress' => $newProgress,
+                'note'         => $v['catatan'] ?? null,
+                'updated_by'   => auth()->id() ?? 1,
+                'created_at'   => now(),
+            ]);
+        }
+
+        return back()->with('success', 'Progress fisik ' . $workItem->name . ' berhasil diperbarui menjadi ' . $newProgress . '%!');
     }
 
     public function destroy(Project $project, WorkItem $workItem)

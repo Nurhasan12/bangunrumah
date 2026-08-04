@@ -168,12 +168,11 @@
             </div>
             <div class="shrink-0">
                 <button type="button"
-                    @mouseenter="showProfit = true" @mouseleave="showProfit = false"
-                    @mousedown="showProfit = true" @mouseup="showProfit = false"
-                    @touchstart="showProfit = true" @touchend="showProfit = false"
+                    @click="showProfit = !showProfit; if(window.lucide) setTimeout(() => lucide.createIcons(), 50)"
                     class="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all shadow-md active:scale-95 cursor-pointer border border-purple-400/40 select-none">
-                    <i data-lucide="eye" class="w-4 h-4"></i>
-                    <span x-text="showProfit ? 'Profit Terbuka (Tahan Mouse)' : 'Tahan Mouse / Sentuh untuk Lihat Profit'"></span>
+                    <i data-lucide="eye" class="w-4 h-4" x-show="!showProfit"></i>
+                    <i data-lucide="eye-off" class="w-4 h-4" x-show="showProfit" x-cloak></i>
+                    <span x-text="showProfit ? 'Profit Terbuka (Klik untuk Sembunyikan)' : 'Klik / Sentuh untuk Lihat Profit'"></span>
                 </button>
             </div>
         </div>
