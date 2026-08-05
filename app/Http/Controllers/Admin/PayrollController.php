@@ -445,22 +445,19 @@ class PayrollController extends Controller
 
             $amount = (int) $payment->amount;
 
-            if ($kasbon->fund_source === 'bahan') {
-                if ($isPaid) {
-                    // Kasbon dipotong dari gaji (uang jasa), kembalikan dana kasbon ke Anggaran Bahan
-                    $kasbonController->rollbackKasbonFromBahan($project, $amount);
+            if ($isPaid) {
+                if ($kasbon->sisaKasbon() <= 0) {
+                    $kasbonController->rollbackKasbonAllocations($kasbon);
                 } else {
-                    // Jika pembayaran gaji dibatalkan, alokasikan kembali ke Anggaran Bahan
-                    $kasbonController->allocateKasbonToBahan($project, $amount);
+                    if ($kasbon->fund_source === 'bahan') {
+                        $kasbonController->rollbackKasbonFromBahan($project, $amount);
+                    } else {
+                        $kasbonController->rollbackKasbonFromJasa($project, $amount);
+                    }
                 }
-            } elseif ($kasbon->fund_source === 'jasa') {
-                if ($isPaid) {
-                    // Karena Payroll sudah mencatat full Gaji Gross ke Anggaran Jasa,
-                    // rollback Kasbon Jasa awal agar total Anggaran Jasa Terpakai tetap akurat sebesar Gaji Gross
-                    $kasbonController->rollbackKasbonFromJasa($project, $amount);
-                } else {
-                    // Jika pembayaran gaji dibatalkan, alokasikan kembali Kasbon Jasa ke Anggaran Jasa
-                    $kasbonController->allocateKasbonToJasa($project, $amount);
+            } else {
+                if ($kasbon->allocations()->count() === 0) {
+                    $kasbonController->allocateKasbon($kasbon, $project, $kasbon->allocation_mode ?? 'otomatis');
                 }
             }
         }

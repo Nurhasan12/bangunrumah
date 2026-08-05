@@ -88,9 +88,12 @@ class ProjectController extends Controller
         $project->load([
             'workCategories.workItems.progressLogs.updatedBy',
             'workCategories.materials.allocations',
+            'workCategories.materials.kasbonAllocations',
             'purchaseCategories.purchases',
             'projectWorkers.worker',
             'kasbons.worker',
+            'kasbons.allocations.workItem',
+            'kasbons.allocations.material',
             'payrolls.details.worker',
             'payrolls.details.allocations.workItem',
             'payrolls.generatedBy',

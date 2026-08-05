@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Kasbon extends Model
 {
     protected $fillable = [
-        'worker_id', 'project_id', 'date', 'amount', 'fund_source', 'reason', 'status', 'deducted_in_payroll_id',
+        'worker_id', 'project_id', 'date', 'amount', 'fund_source', 'reason', 'allocation_mode', 'status', 'deducted_in_payroll_id',
     ];
 
     protected $casts = [
@@ -33,6 +33,11 @@ class Kasbon extends Model
     public function payments()
     {
         return $this->hasMany(KasbonPayment::class)->latest('payment_date');
+    }
+
+    public function allocations()
+    {
+        return $this->hasMany(KasbonAllocation::class);
     }
 
     public function totalPaid(): int

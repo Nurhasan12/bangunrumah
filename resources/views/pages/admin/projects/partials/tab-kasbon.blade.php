@@ -1,7 +1,7 @@
 {{-- ══════════════════════ TAB KASBON ══════════════════════ --}}
 <div x-show="tab==='kasbon'" x-cloak class="space-y-5">
     @php
-        $kasbons = $project->kasbons()->with(['worker', 'payments.payroll'])->latest('date')->get();
+        $kasbons = $project->kasbons()->with(['worker', 'payments.payroll', 'allocations.workItem', 'allocations.material'])->latest('date')->get();
         $kasbonAktif = $kasbons->filter(fn($k) => $k->sisaKasbon() > 0);
         $kasbonJasa = $kasbonAktif->where('fund_source', 'jasa')->sum(fn($k) => $k->sisaKasbon());
         $kasbonBahan = $kasbonAktif->where('fund_source', 'bahan')->sum(fn($k) => $k->sisaKasbon());
@@ -229,7 +229,21 @@
                                                                                 <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">🔵 Duit Jasa</span>
                                                                             @endif
                                                                         </td>
-                                                                        <td class="px-3 py-2 text-slate-500 italic max-w-xs truncate">{{ $kb->reason ?? '-' }}</td>
+                                                                        <td class="px-3 py-2 text-slate-500 max-w-xs">
+                                                                            <div class="italic truncate">{{ $kb->reason ?? '-' }}</div>
+                                                                            @if($kb->allocations->isNotEmpty())
+                                                                                <div class="flex flex-wrap gap-1 mt-1">
+                                                                                    <span class="text-[9px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                                                                                        {{ $kb->allocation_mode === 'manual' ? '🎯 Manual' : '⚡ Otomatis' }}
+                                                                                    </span>
+                                                                                    @foreach($kb->allocations as $alloc)
+                                                                                        <span class="text-[9px] text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200" title="Ter-plot Rp {{ number_format($alloc->amount) }}">
+                                                                                            {{ $alloc->workItem ? $alloc->workItem->name : ($alloc->material ? $alloc->material->name : '-') }} (Rp {{ number_format($alloc->amount) }})
+                                                                                        </span>
+                                                                                    @endforeach
+                                                                                </div>
+                                                                            @endif
+                                                                        </td>
                                                                         <td class="px-3 py-2 text-right font-bold text-slate-800 whitespace-nowrap">
                                                                             Rp {{ number_format($kb->amount) }}
                                                                         </td>
@@ -280,6 +294,7 @@
 
                                                                                     <form action="{{ route('admin.projects.kasbon.update', [$project, $kb]) }}" method="POST" class="p-6 space-y-4">
                                                                                         @csrf @method('PUT')
+                                                                                        <input type="hidden" name="allocation_mode" value="{{ $kb->allocation_mode ?? 'otomatis' }}">
                                                                                         
                                                                                         <div>
                                                                                             <label class="block text-xs font-semibold text-slate-600 mb-1.5">Pekerja *</label>

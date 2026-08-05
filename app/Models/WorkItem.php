@@ -55,6 +55,11 @@ class WorkItem extends Model
         return $this->hasMany(Material::class, 'work_item_id')->orderBy('sort_order');
     }
 
+    public function kasbonAllocations()
+    {
+        return $this->hasMany(KasbonAllocation::class, 'work_item_id');
+    }
+
     public function sisaDana(): int
     {
         return $this->budget_jasa - $this->jasa_terpakai;

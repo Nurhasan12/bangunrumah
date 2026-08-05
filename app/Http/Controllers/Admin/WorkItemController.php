@@ -88,7 +88,9 @@ class WorkItemController extends Controller
             $v['jasa_terpakai'] = $workItem->jasa_terpakai;
         }
 
-        $allocSum = (int) \App\Models\PayrollWorkItemAllocation::where('work_item_id', $workItem->id)->sum('amount');
+        $payrollAllocSum = (int) \App\Models\PayrollWorkItemAllocation::where('work_item_id', $workItem->id)->sum('amount');
+        $kasbonAllocSum  = (int) \App\Models\KasbonAllocation::where('work_item_id', $workItem->id)->sum('amount');
+        $allocSum        = $payrollAllocSum + $kasbonAllocSum;
         if ($allocSum > $v['jasa_terpakai']) {
             $v['jasa_terpakai'] = $allocSum;
         }

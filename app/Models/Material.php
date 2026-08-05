@@ -66,6 +66,11 @@ class Material extends Model
         return $this->hasMany(MaterialPurchaseAllocation::class, 'material_id');
     }
 
+    public function kasbonAllocations()
+    {
+        return $this->hasMany(KasbonAllocation::class, 'material_id');
+    }
+
     public function totalAnggaran(): int
     {
         return (int) ($this->volume * $this->unit_price);
@@ -78,12 +83,18 @@ class Material extends Model
 
     public function totalUangTerpakai(): int
     {
-        $allocSum = (int) ($this->relationLoaded('allocations')
+        $purchaseAllocSum = (int) ($this->relationLoaded('allocations')
             ? $this->allocations->sum('amount')
             : $this->allocations()->sum('amount'));
 
-        if ($allocSum > 0) {
-            return $allocSum;
+        $kasbonAllocSum = (int) ($this->relationLoaded('kasbonAllocations')
+            ? $this->kasbonAllocations->sum('amount')
+            : $this->kasbonAllocations()->sum('amount'));
+
+        $totalAllocated = $purchaseAllocSum + $kasbonAllocSum;
+
+        if ($totalAllocated > 0) {
+            return $totalAllocated;
         }
 
         return (int) round($this->bahan_terpakai * $this->unit_price);
