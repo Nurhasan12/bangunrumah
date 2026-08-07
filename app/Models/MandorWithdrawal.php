@@ -13,6 +13,7 @@ class MandorWithdrawal extends Model
     protected $fillable = [
         'project_id',
         'fund_source',
+        'allocation_mode',
         'amount',
         'date',
         'notes',
@@ -29,6 +30,11 @@ class MandorWithdrawal extends Model
         return $this->belongsTo(Project::class);
     }
 
+    public function allocations()
+    {
+        return $this->hasMany(MandorWithdrawalAllocation::class);
+    }
+
     public function recordedBy()
     {
         return $this->belongsTo(User::class, 'recorded_by');
@@ -42,10 +48,11 @@ class MandorWithdrawal extends Model
     public function fundSourceLabel(): string
     {
         return match ($this->fund_source) {
-            'jasa'   => 'Duit Jasa',
-            'bahan'  => 'Duit Bahan',
-            'profit' => 'Profit Belanja Material',
-            default  => 'Duit Jasa',
+            'jasa'       => 'Duit Jasa',
+            'bahan'      => 'Duit Bahan',
+            'profit'     => 'Profit Belanja Material',
+            'profit_kas' => 'Profit Direct / Prive Profit Kas',
+            default      => 'Duit Jasa',
         };
     }
 }

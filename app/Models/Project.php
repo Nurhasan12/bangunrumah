@@ -136,9 +136,9 @@ class Project extends Model
     public function totalMandorWithdrawals(): int
     {
         if ($this->relationLoaded('mandorWithdrawals')) {
-            return (int) $this->mandorWithdrawals->sum('amount');
+            return (int) $this->mandorWithdrawals->where('fund_source', '!=', 'profit_kas')->sum('amount');
         }
-        return (int) $this->mandorWithdrawals()->sum('amount');
+        return (int) $this->mandorWithdrawals()->where('fund_source', '!=', 'profit_kas')->sum('amount');
     }
 
     public function totalMandorWithdrawalsJasa(): int
@@ -165,6 +165,19 @@ class Project extends Model
         return (int) $this->mandorWithdrawals()->where('fund_source', 'profit')->sum('amount');
     }
 
+    public function totalMandorWithdrawalsProfitKas(): int
+    {
+        if ($this->relationLoaded('mandorWithdrawals')) {
+            return (int) $this->mandorWithdrawals->where('fund_source', 'profit_kas')->sum('amount');
+        }
+        return (int) $this->mandorWithdrawals()->where('fund_source', 'profit_kas')->sum('amount');
+    }
+
+    public function totalProfitKas(): int
+    {
+        return $this->totalMandorWithdrawalsProfitKas();
+    }
+
     public function totalProfitBelanja(): int
     {
         if ($this->relationLoaded('materialPurchases')) {
@@ -173,9 +186,19 @@ class Project extends Model
         return (int) $this->materialPurchases()->get()->sum(fn($p) => $p->totalProfit());
     }
 
+    public function totalProfitGabungan(): int
+    {
+        return $this->totalProfitBelanja() + $this->totalProfitKas();
+    }
+
     public function sisaProfitBelanja(): int
     {
         return max(0, $this->totalProfitBelanja() - $this->totalMandorWithdrawalsProfit());
+    }
+
+    public function sisaProfitGabungan(): int
+    {
+        return max(0, $this->totalProfitGabungan() - $this->totalMandorWithdrawalsProfit());
     }
 
     public function totalKasbonKeluar(): int
@@ -200,9 +223,15 @@ class Project extends Model
 
         $kasbon = $this->totalKasbonKeluar();
 
-        $payroll = (int) PayrollDetail::whereHas('payroll', fn($q) => $q->where('project_id', $this->id))
-            ->where('status', 'dibayar')
-            ->sum('net_amount');
+        if ($this->relationLoaded('payrolls') && $this->payrolls->every(fn($p) => $p->relationLoaded('details'))) {
+            $payroll = (int) $this->payrolls->flatMap(fn($p) => $p->details)
+                ->whereIn('status', ['dibayar', 'lunas'])
+                ->sum('net_amount');
+        } else {
+            $payroll = (int) PayrollDetail::whereHas('payroll', fn($q) => $q->where('project_id', $this->id))
+                ->whereIn('status', ['dibayar', 'lunas'])
+                ->sum('net_amount');
+        }
 
         $prive = $this->totalMandorWithdrawals();
 
@@ -214,10 +243,10 @@ class Project extends Model
         return $this->totalDanaCair() - $this->totalPengeluaranReal();
     }
 
-    /** Total pengeluaran real + prive mandor + sisa profit belanja belum ditarik */
+    /** Total pengeluaran real + prive mandor + sisa profit gabungan belum ditarik */
     public function totalPengeluaranNett(): int
     {
-        $sisaProfitUnwithdrawn = max(0, $this->totalProfitBelanja() - $this->totalMandorWithdrawalsProfit());
+        $sisaProfitUnwithdrawn = max(0, $this->totalProfitGabungan() - $this->totalMandorWithdrawalsProfit());
         return $this->totalPengeluaranReal() + $sisaProfitUnwithdrawn;
     }
 

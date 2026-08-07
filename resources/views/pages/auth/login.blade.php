@@ -51,7 +51,7 @@
                         <i data-lucide="mail" class="w-4 h-4"></i>
                     </div>
                     <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
-                        placeholder="admin@bangunrumah.biz.id"
+                        placeholder="Masukkan Email Anda"
                         class="w-full rounded-xl border border-slate-200 pl-10 pr-3.5 py-2.5 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-brand-500 focus:border-transparent focus:outline-none transition">
                 </div>
             </div>

@@ -14,15 +14,17 @@ return new class extends Migration
             }
         });
 
-        Schema::create('kasbon_allocations', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('kasbon_id')->constrained('kasbons')->onDelete('cascade');
-            $table->foreignId('work_item_id')->nullable()->constrained('work_items')->onDelete('cascade');
-            $table->foreignId('material_id')->nullable()->constrained('materials')->onDelete('cascade');
-            $table->bigInteger('amount')->default(0);
-            $table->decimal('volume_allocated', 10, 4)->default(0);
-            $table->timestamps();
-        });
+        if (!Schema::hasTable('kasbon_allocations')) {
+            Schema::create('kasbon_allocations', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('kasbon_id')->constrained('kasbons')->onDelete('cascade');
+                $table->foreignId('work_item_id')->nullable()->constrained('work_items')->onDelete('cascade');
+                $table->foreignId('material_id')->nullable()->constrained('materials')->onDelete('cascade');
+                $table->bigInteger('amount')->default(0);
+                $table->decimal('volume_allocated', 10, 4)->default(0);
+                $table->timestamps();
+            });
+        }
     }
 
     public function down(): void

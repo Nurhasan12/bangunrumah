@@ -205,15 +205,16 @@
     </div>
 </div>
 
-{{-- Modal: Catat Penarikan Profit (Prive Mandor) --}}
+{{-- Modal: Catat Penarikan Profit / Prive Mandor --}}
 <div x-data="{
     open: false,
-    fundSource: 'profit',
+    fundSource: 'profit_kas',
     amount: 0,
     sisaKas: {{ $project->sisaKasTangan() }},
-    totalProfit: {{ $project->totalProfitBelanja() }},
-    priveProfit: {{ $project->totalMandorWithdrawalsProfit() }},
-    sisaProfit: {{ $project->sisaProfitBelanja() }},
+    sisaProfit: {{ $project->sisaProfitGabungan() }},
+    fmt(n) {
+        return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    },
     get maxLimit() {
         if (this.fundSource === 'profit') {
             return Math.min(this.sisaKas, this.sisaProfit);
@@ -221,18 +222,25 @@
         return this.sisaKas;
     },
     get isInvalid() {
-        return (parseFloat(this.amount) || 0) > this.maxLimit || (parseFloat(this.amount) || 0) <= 0 || this.maxLimit < 0;
+        const amt = parseFloat(this.amount) || 0;
+        if (amt <= 0) return true;
+        if (this.fundSource !== 'profit_kas' && (amt > this.maxLimit || this.maxLimit < 0)) return true;
+        return false;
     }
 }" x-show="open"
-    @open-modal.window="if ($event.detail === 'add-prive-modal') open = true" @close-modal.window="open = false"
+    @open-modal.window="if ($event.detail === 'add-prive-modal') open = true"
+    @close-modal.window="open = false"
     @keydown.escape.window="open = false"
     class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" x-cloak>
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-200 overflow-hidden" @click.stop>
-        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-purple-50/60">
-            <h3 class="text-sm font-bold text-purple-950 flex items-center gap-2">
-                <i data-lucide="coins" class="w-4.5 h-4.5 text-purple-600"></i>
-                Catat Penarikan Profit / Prive Mandor
-            </h3>
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200 overflow-hidden" @click.stop>
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-purple-50/60 shrink-0">
+            <div>
+                <h3 class="text-sm font-bold text-purple-950 flex items-center gap-2">
+                    <i data-lucide="coins" class="w-4.5 h-4.5 text-purple-600"></i>
+                    Catat Profit Direct / Prive Mandor
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Pencatatan profit & prive pada kas & keuangan umum proyek</p>
+            </div>
             <button @click="open = false" type="button"
                 class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100">
                 <i data-lucide="x" class="w-4 h-4"></i>
@@ -241,21 +249,23 @@
 
         <form action="{{ route('admin.projects.prive.store', $project) }}" method="POST" class="p-6 space-y-4">
             @csrf
+
             <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Sumber Pemotongan *</label>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori Transaksi *</label>
                 <select name="fund_source" x-model="fundSource" required
                     class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-purple-500 bg-white font-semibold">
+                    <option value="profit_kas">🔴 Profit Direct / Profit Kas (Pencatatan Profit Tanpa Belanja Material)</option>
                     <option value="profit">🟣 Profit Belanja (Prive Mandor dari Margin Belanja Material)</option>
-                    <option value="jasa">🔵 Duit Jasa (Prive Mandor dari Margin Jasa)</option>
-                    <option value="bahan">🟢 Duit Bahan (Prive Mandor dari Anggaran Bahan)</option>
+                    <option value="jasa">🔵 Duit Jasa (Prive Mandor dari Kas Jasa / Upah)</option>
+                    <option value="bahan">🟢 Duit Bahan (Prive Mandor dari Kas Bahan / Material)</option>
                 </select>
                 <p class="text-[10px] text-slate-400 mt-1">
-                    * Penarikan ini mengurangi Sisa Kas Tangan tanpa menambah biaya real fisik material/upah.
+                    * Beroperasi langsung pada Keuangan & Kas Umum Proyek (Tanpa mengganggu RAB Pekerjaan).
                 </p>
             </div>
 
             {{-- Live balance indicators & alerts --}}
-            <div class="p-3 bg-purple-50/70 rounded-xl border border-purple-100 space-y-1.5 text-xs">
+            <div class="p-3.5 bg-purple-50/70 rounded-xl border border-purple-100 space-y-2 text-xs">
                 <div class="flex items-center justify-between text-purple-900 font-bold">
                     <span>Sisa Kas Tangan (Tunai Tersedia):</span>
                     <span class="font-extrabold text-sm" :class="sisaKas < 0 ? 'text-rose-600' : 'text-purple-950'">
@@ -266,24 +276,31 @@
                 <template x-if="fundSource === 'profit'">
                     <div class="pt-2 border-t border-purple-200/60 space-y-1 text-[11px] font-medium text-purple-800">
                         <div class="flex items-center justify-between">
-                            <span>Total Profit Belanja Material:</span>
-                            <span class="font-bold">Rp {{ number_format($project->totalProfitBelanja()) }}</span>
+                            <span>Total Profit Proyek (Belanja & Kas):</span>
+                            <span class="font-bold">Rp {{ number_format($project->totalProfitGabungan()) }}</span>
                         </div>
                         <div class="flex items-center justify-between text-purple-700">
                             <span>Telah Ditarik via Prive Profit:</span>
                             <span class="font-bold">Rp {{ number_format($project->totalMandorWithdrawalsProfit()) }}</span>
                         </div>
                         <div class="flex items-center justify-between font-bold text-purple-950 pt-1 border-t border-purple-200/50">
-                            <span>Sisa Profit Belanja Tersedia:</span>
-                            <span class="font-black text-purple-700">Rp {{ number_format($project->sisaProfitBelanja()) }}</span>
+                            <span>Sisa Profit Tersedia:</span>
+                            <span class="font-black text-purple-700">Rp {{ number_format($project->sisaProfitGabungan()) }}</span>
                         </div>
+                    </div>
+                </template>
+
+                <template x-if="fundSource === 'profit_kas'">
+                    <div class="pt-2 border-t border-purple-200/60 text-[11px] font-medium text-purple-900 flex items-center justify-between">
+                        <span>Status Laporan Profit:</span>
+                        <span class="font-bold text-rose-700">+ Langsung masuk ke Total Profit Proyek</span>
                     </div>
                 </template>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Penarikan *</label>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Transaksi *</label>
                     <input type="date" name="date" value="{{ today()->toDateString() }}" required
                         class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-purple-500 font-medium">
                 </div>
@@ -294,7 +311,7 @@
                 </div>
             </div>
 
-            <div x-show="amount > maxLimit && maxLimit >= 0" class="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-[11px] font-semibold flex items-center gap-1.5">
+            <div x-show="fundSource !== 'profit_kas' && amount > maxLimit && maxLimit >= 0" class="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-[11px] font-semibold flex items-center gap-1.5">
                 <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
                 <span>Nominal penarikan (Rp <span x-text="Number(amount || 0).toLocaleString('id-ID')"></span>) melebihi batas saldo yang tersedia (Rp <span x-text="Number(maxLimit || 0).toLocaleString('id-ID')"></span>)!</span>
             </div>
@@ -302,17 +319,17 @@
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan / Keperluan (Opsional)</label>
                 <input type="text" name="notes"
-                    placeholder="Contoh: Tarik profit belanja material untuk kebutuhan operasional"
+                    placeholder="Contoh: Profit Direct Kas / Penarikan prive mandor"
                     class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 focus:ring-2 focus:ring-purple-500">
             </div>
 
-            <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+            <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100 shrink-0">
                 <button type="button" @click="open = false"
                     class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-all">Batal</button>
                 <button type="submit" :disabled="isInvalid"
                     :class="isInvalid ? 'bg-purple-300 cursor-not-allowed text-white' : 'bg-purple-600 hover:bg-purple-700 text-white'"
                     class="font-bold text-xs px-5 py-2 rounded-xl transition-all shadow-sm flex items-center gap-1.5">
-                    <i data-lucide="check" class="w-4 h-4"></i> Simpan Penarikan Profit
+                    <i data-lucide="check" class="w-4 h-4"></i> Simpan Transaksi
                 </button>
             </div>
         </form>

@@ -16,7 +16,8 @@ class DashboardController extends Controller
         // Mandor hanya melihat proyek yang di-assign ke dia
         $query = Project::with([
             'workCategories.workItems',
-            'workCategories.materials',
+            'workCategories.materials.allocations',
+            'workCategories.materials.kasbonAllocations',
             'disbursements',
             'mandorWithdrawals',
             'materialPurchases',

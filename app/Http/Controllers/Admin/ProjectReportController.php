@@ -106,12 +106,20 @@ class ProjectReportController extends Controller
             ->latest('purchase_date')
             ->get();
 
+        $profitKasWithdrawals = $project->mandorWithdrawals()
+            ->where('fund_source', 'profit_kas')
+            ->with(['recordedBy', 'allocations.workItem', 'allocations.material'])
+            ->latest('date')
+            ->get();
+
         $totalNormal = $purchases->sum('total_price');
         $totalWithProfit = $purchases->sum(fn($p) => $p->grossTotal());
-        $totalProfit = $purchases->sum(fn($p) => $p->totalProfit());
+        $totalProfitBelanja = $purchases->sum(fn($p) => $p->totalProfit());
+        $totalProfitKas = $project->totalProfitKas();
+        $totalProfitGabungan = $totalProfitBelanja + $totalProfitKas;
 
         return view('pages.admin.projects.reports.profit-margin', compact(
-            'project', 'purchases', 'totalNormal', 'totalWithProfit', 'totalProfit'
+            'project', 'purchases', 'profitKasWithdrawals', 'totalNormal', 'totalWithProfit', 'totalProfitBelanja', 'totalProfitKas', 'totalProfitGabungan'
         ));
     }
 

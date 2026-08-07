@@ -1,15 +1,17 @@
 {{-- ══════════════════════ TAB PENCAIRAN DANA & PRIVE MANDOR ══════════════════════ --}}
 <div x-show="tab==='pencairan'" x-cloak class="space-y-6">
     @php
-        $disbursements = $project->disbursements()->with(['workCategory', 'createdBy'])->latest('disbursement_date')->get();
-        $mandorWithdrawals = $project->mandorWithdrawals()->with('recordedBy')->latest('date')->get();
+        $disbursements = $project->disbursements->sortByDesc('disbursement_date')->values();
+        $mandorWithdrawals = $project->mandorWithdrawals->sortByDesc('date')->values();
         $totalCair = $project->totalDanaCair();
         $pengeluaranReal = $project->totalPengeluaranReal();
         $sisaKas = $project->sisaKasTangan();
         $totalPriveJasa = $project->totalMandorWithdrawalsJasa();
         $totalPriveBahan = $project->totalMandorWithdrawalsBahan();
         $totalPriveProfit = $project->totalMandorWithdrawalsProfit();
+        $totalPriveProfitKas = $project->totalMandorWithdrawalsProfitKas();
         $totalProfitBelanja = $project->totalProfitBelanja();
+        $totalProfitGabungan = $project->totalProfitGabungan();
         $sisaProfitBelanja = $project->sisaProfitBelanja();
     @endphp
 
@@ -194,22 +196,22 @@
             </button>
         </div>
 
-        {{-- Profit Belanja Material Breakdown Card --}}
+        {{-- Profit Belanja Material & Direct Kas Breakdown Card --}}
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="p-3.5 bg-purple-50/80 rounded-xl border border-purple-200">
-                <span class="text-[10px] font-bold text-purple-900 uppercase block">Total Profit Margin Belanja</span>
+                <span class="text-[10px] font-bold text-purple-900 uppercase block">Total Profit Belanja Material</span>
                 <span class="text-base font-extrabold text-purple-950 mt-0.5 block">Rp {{ number_format($totalProfitBelanja) }}</span>
-                <span class="text-[10px] text-purple-700">Margin dari transaksi belanja bahan</span>
+                <span class="text-[10px] text-purple-700">Sisa belum ditarik: <strong>Rp {{ number_format($sisaProfitBelanja) }}</strong></span>
             </div>
-            <div class="p-3.5 bg-purple-100/70 rounded-xl border border-purple-200">
-                <span class="text-[10px] font-bold text-purple-900 uppercase block">Total Profit Ditarik (Prive)</span>
-                <span class="text-base font-extrabold text-purple-800 mt-0.5 block">Rp {{ number_format($totalPriveProfit) }}</span>
-                <span class="text-[10px] text-purple-700">Penarikan dari kategori Profit Belanja</span>
+            <div class="p-3.5 bg-rose-50/80 rounded-xl border border-rose-200">
+                <span class="text-[10px] font-bold text-rose-900 uppercase block">Total Profit Direct (Kas)</span>
+                <span class="text-base font-extrabold text-rose-950 mt-0.5 block">Rp {{ number_format($totalPriveProfitKas) }}</span>
+                <span class="text-[10px] text-rose-700">Pencatatan profit langsung ke kas</span>
             </div>
-            <div class="p-3.5 bg-purple-50/80 rounded-xl border border-purple-200">
-                <span class="text-[10px] font-bold text-purple-900 uppercase block">Sisa Profit Belanja Tersedia</span>
-                <span class="text-base font-black text-purple-700 mt-0.5 block">Rp {{ number_format($sisaProfitBelanja) }}</span>
-                <span class="text-[10px] text-purple-700">Sisa saldo profit yang dapat ditarik</span>
+            <div class="p-3.5 bg-indigo-50/80 rounded-xl border border-indigo-200">
+                <span class="text-[10px] font-bold text-indigo-900 uppercase block">Total Profit Gabungan Proyek</span>
+                <span class="text-base font-black text-indigo-950 mt-0.5 block">Rp {{ number_format($totalProfitGabungan) }}</span>
+                <span class="text-[10px] text-indigo-700">Profit Belanja + Profit Direct Kas</span>
             </div>
         </div>
 
@@ -225,7 +227,7 @@
                     <thead>
                         <tr class="border-b border-slate-100 bg-slate-50 text-slate-400 font-semibold uppercase">
                             <th class="text-left px-5 py-3">Tanggal Penarikan</th>
-                            <th class="text-left px-3 py-3">Sumber Pemotongan</th>
+                            <th class="text-left px-3 py-3">Sumber & Ploting Anggaran</th>
                             <th class="text-right px-3 py-3">Nominal Profit (Rp)</th>
                             <th class="text-left px-3 py-3">Catatan / Keperluan</th>
                             <th class="text-left px-3 py-3">Dicatat Oleh</th>
@@ -236,13 +238,38 @@
                         @foreach ($mandorWithdrawals as $w)
                             <tr class="table-row-hover">
                                 <td class="px-5 py-3.5 font-medium text-slate-600 whitespace-nowrap">
-                                    {{ $w->date->format('d M Y') }}
+                                    {{ $w->date ? $w->date->format('d M Y') : '-' }}
                                 </td>
                                 <td class="px-3 py-3.5">
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold
-                                        {{ $w->fund_source === 'jasa' ? 'bg-blue-100 text-blue-800' : ($w->fund_source === 'bahan' ? 'bg-emerald-100 text-emerald-800' : 'bg-purple-100 text-purple-800 border border-purple-200') }}">
-                                        {{ $w->fundSourceLabel() }}
-                                    </span>
+                                    <div class="space-y-1">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold
+                                            {{ $w->fund_source === 'jasa' ? 'bg-blue-100 text-blue-800' : ($w->fund_source === 'bahan' ? 'bg-emerald-100 text-emerald-800' : ($w->fund_source === 'profit_kas' ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-purple-100 text-purple-800 border border-purple-200')) }}">
+                                            {{ $w->fundSourceLabel() }}
+                                        </span>
+                                        @if ($w->allocation_mode === 'manual')
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-100 text-slate-600">
+                                                🎯 Plotting Manual
+                                            </span>
+                                        @else
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-100 text-slate-500">
+                                                ⚡ Auto Plot
+                                            </span>
+                                        @endif
+
+                                        @if ($w->allocations->isNotEmpty())
+                                            <div class="text-[10px] text-slate-500 space-y-0.5 pt-0.5">
+                                                @foreach ($w->allocations->take(3) as $al)
+                                                    <div class="truncate">
+                                                        • {{ $al->workItem ? $al->workItem->name : ($al->material ? $al->material->name : '-') }}:
+                                                        <strong class="text-slate-700">Rp {{ number_format($al->amount) }}</strong>
+                                                    </div>
+                                                @endforeach
+                                                @if ($w->allocations->count() > 3)
+                                                    <div class="text-[9px] text-slate-400 italic">+{{ $w->allocations->count() - 3 }} item lainnya</div>
+                                                @endif
+                                            </div>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="px-3 py-3.5 text-right font-black text-purple-700 whitespace-nowrap text-sm">
                                     Rp {{ number_format($w->amount) }}

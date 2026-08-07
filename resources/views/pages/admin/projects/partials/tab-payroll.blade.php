@@ -1,11 +1,7 @@
 {{-- ══════════════════════ TAB PENGGAJIAN ══════════════════════ --}}
 <div x-show="tab==='payroll'" x-cloak class="space-y-5">
     @php
-        $payrolls = $project
-            ->payrolls()
-            ->with(['details.worker', 'generatedBy', 'details.allocations.workItem'])
-            ->latest()
-            ->get();
+        $payrolls = $project->payrolls->sortByDesc('id')->values();
 
         $totalSemuaNet = $payrolls->sum(fn($p) => $p->totalNet());
         $totalSemuaLunas = $payrolls->flatMap->details->filter(fn($d) => $d->isPaid())->sum('net_amount');

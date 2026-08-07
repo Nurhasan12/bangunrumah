@@ -36,7 +36,8 @@ class PublicMonitoringController extends Controller
         $project = Project::where('public_code', $code)
             ->with([
                 'workCategories.workItems.progressLogs',
-                'workCategories.materials',
+                'workCategories.materials.allocations',
+                'workCategories.materials.kasbonAllocations',
                 'disbursements',
                 'mandorWithdrawals',
                 'materialPurchases',

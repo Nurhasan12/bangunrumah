@@ -20,14 +20,16 @@
         $totalPriveAll = $project->totalMandorWithdrawals();
         $totalPriveProfit = $project->totalMandorWithdrawalsProfit();
         $totalProfitBelanja = $project->totalProfitBelanja();
-        $sisaProfitUnwithdrawn = max(0, $totalProfitBelanja - $totalPriveProfit);
+        $totalProfitKas = $project->totalProfitKas();
+        $totalProfitGabungan = $project->totalProfitGabungan();
+        $sisaProfitUnwithdrawn = max(0, $totalProfitGabungan - $totalPriveProfit);
 
         $totalDenganPrive = $totalTerpakaiRealOnly + $totalPriveAll;
         $totalDenganProfit = $totalDenganPrive + $sisaProfitUnwithdrawn;
 
         $sisaBudgetReal = $totalBudgetEstimate - $totalTerpakaiRealOnly;
         $sisaBudgetPrive = $totalBudgetEstimate - $totalDenganPrive;
-        $sisaBudgetProfit = $totalBudgetEstimate - ($totalTerpakaiRealOnly + $totalPriveAll + $totalProfitBelanja);
+        $sisaBudgetProfit = $totalBudgetEstimate - ($totalTerpakaiRealOnly + $totalPriveAll + $totalProfitGabungan);
 
         $totalDanaCairUmum = $project->totalDanaCairUmum();
         $totalDanaCairAll = $project->totalDanaCair();
@@ -267,7 +269,7 @@
                 <div class="text-[10px] text-slate-400">
                     <span x-show="viewMode === 'real'">Fisik RAB: Jasa (Rp {{ number_format($totalTerpakaiJasa) }}) + Bahan (Rp {{ number_format($totalTerpakaiBahan) }})</span>
                     <span x-show="viewMode === 'prive'">RAB Pekerjaan + Prive Mandor (Rp {{ number_format($totalPriveAll) }})</span>
-                    <span x-show="viewMode === 'profit'">RAB Pekerjaan + Prive Mandor + Profit (Rp {{ number_format($totalProfitBelanja) }})</span>
+                    <span x-show="viewMode === 'profit'">RAB Pekerjaan + Prive Mandor + Total Profit (Rp {{ number_format($totalProfitGabungan) }})</span>
                 </div>
             </div>
 
@@ -288,7 +290,7 @@
                 <div class="text-[10px] text-slate-400">
                     <span x-show="viewMode === 'real'">Dana Cair - Realisasi Pekerjaan</span>
                     <span x-show="viewMode === 'prive'">Dana Cair - (RAB + Prive Mandor)</span>
-                    <span x-show="viewMode === 'profit'">Dana Cair - (RAB + Prive + Sisa Profit Belanja)</span>
+                    <span x-show="viewMode === 'profit'">Dana Cair - (RAB + Prive + Sisa Profit Proyek)</span>
                 </div>
             </div>
         </div>

@@ -65,6 +65,11 @@ class WorkItem extends Model
         return $this->budget_jasa - $this->jasa_terpakai;
     }
 
+    public function sisaBudgetJasa(): int
+    {
+        return $this->sisaDana();
+    }
+
     public function statusLabel(): string
     {
         return match ($this->status) {

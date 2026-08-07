@@ -41,7 +41,7 @@ class AttendanceController extends Controller
                 ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()])
                 ->get()->groupBy('worker_id');
 
-            $activeKasbons = Kasbon::where('project_id', $project->id)
+            $activeKasbons = Kasbon::with('payments')->where('project_id', $project->id)
                 ->whereIn('status', ['belum_lunas', 'dicicil'])
                 ->get()->groupBy('worker_id');
 

@@ -42,6 +42,9 @@ class Kasbon extends Model
 
     public function totalPaid(): int
     {
+        if ($this->relationLoaded('payments')) {
+            return (int) $this->payments->sum('amount');
+        }
         return (int) $this->payments()->sum('amount');
     }
 

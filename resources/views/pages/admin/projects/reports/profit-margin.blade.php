@@ -111,27 +111,26 @@
         </div>
 
         {{-- Summary Cards --}}
-        <div class="grid grid-cols-3 gap-3 text-xs">
-            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                <span class="text-[9px] font-bold text-slate-400 uppercase block">1. Total Harga Beli Normal
-                    (Asli)</span>
-                <span class="text-xs sm:text-sm font-black text-slate-800 mt-0.5 block">Rp
-                    {{ number_format($totalNormal) }}</span>
+        <div class="grid grid-cols-4 gap-3 text-xs">
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <span class="text-[9px] font-bold text-slate-400 uppercase block">1. Harga Beli Normal (Asli)</span>
+                <span class="text-xs font-black text-slate-800 mt-0.5 block">Rp {{ number_format($totalNormal) }}</span>
                 <span class="text-[9px] text-slate-400">Total belanja sebelum margin</span>
             </div>
-            <div class="bg-emerald-50/90 p-3.5 rounded-xl border border-emerald-200">
-                <span class="text-[9px] font-bold text-emerald-800 uppercase block">2. Total Real Tagihan
-                    (+Profit)</span>
-                <span class="text-xs sm:text-sm font-black text-emerald-950 mt-0.5 block">Rp
-                    {{ number_format($totalWithProfit) }}</span>
-                <span class="text-[9px] text-emerald-700">Dipotong dari anggaran proyek</span>
+            <div class="bg-purple-50 p-3 rounded-xl border border-purple-200">
+                <span class="text-[9px] font-bold text-purple-900 uppercase block">2. Profit Belanja Material</span>
+                <span class="text-xs font-black text-purple-950 mt-0.5 block">Rp {{ number_format($totalProfitBelanja) }}</span>
+                <span class="text-[9px] text-purple-700">Margin dari pengadaan bahan</span>
             </div>
-            <div class="bg-purple-100 p-3.5 rounded-xl border border-purple-300">
-                <span class="text-[9px] font-bold text-purple-900 uppercase block">3. Total Accumulative Profit
-                    Margin</span>
-                <span class="text-xs sm:text-sm font-black text-purple-950 mt-0.5 block">Rp
-                    {{ number_format($totalProfit) }}</span>
-                <span class="text-[9px] text-purple-700">Keuntungan kas internal owner</span>
+            <div class="bg-rose-50 p-3 rounded-xl border border-rose-200">
+                <span class="text-[9px] font-bold text-rose-900 uppercase block">3. Profit Direct Kas</span>
+                <span class="text-xs font-black text-rose-950 mt-0.5 block">Rp {{ number_format($totalProfitKas) }}</span>
+                <span class="text-[9px] text-rose-700">Prive / Profit kas langsung</span>
+            </div>
+            <div class="bg-indigo-900 text-white p-3 rounded-xl shadow-xs">
+                <span class="text-[9px] font-bold text-indigo-200 uppercase block">4. Total Profit Gabungan</span>
+                <span class="text-xs font-black text-amber-300 mt-0.5 block">Rp {{ number_format($totalProfitGabungan) }}</span>
+                <span class="text-[9px] text-indigo-300">Profit Belanja + Profit Kas</span>
             </div>
         </div>
 
@@ -139,7 +138,7 @@
         <div class="space-y-2">
             <div class="flex items-center justify-between">
                 <h3 class="text-xs font-extrabold uppercase text-purple-950 tracking-wider">
-                    Rincian Komparasi Harga Beli Normal vs Profit per Transaksi
+                    Rincian Komparasi Harga Beli Normal vs Profit per Transaksi Belanja
                 </h3>
                 <span
                     class="text-[10px] text-purple-700 font-semibold bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
@@ -232,15 +231,82 @@
                             </tr>
                             <tr class="bg-purple-900 text-white font-black border-t-2 border-purple-950 text-xs">
                                 <td colspan="7" class="p-3 text-right uppercase tracking-wide">TOTAL MARGIN PROFIT
-                                    BELANJA MATERIAL (KAS OWNER):</td>
+                                    BELANJA MATERIAL:</td>
                                 <td class="p-3 text-right text-emerald-300 font-black text-sm">Rp
-                                    {{ number_format($totalProfit) }}</td>
+                                    {{ number_format($totalProfitBelanja) }}</td>
                             </tr>
                         </tfoot>
                     @endif
                 </table>
             </div>
         </div>
+
+        {{-- Direct Profit / Prive Profit Kas Section --}}
+        @if ($profitKasWithdrawals->isNotEmpty())
+            <div class="space-y-2 pt-4 border-t border-purple-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-extrabold uppercase text-rose-950 tracking-wider">
+                        Rincian Profit Direct / Prive Profit Kas (Tanpa Belanja Material)
+                    </h3>
+                    <span class="text-[10px] text-rose-800 font-semibold bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
+                        Total {{ $profitKasWithdrawals->count() }} Transaksi Profit Kas
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-rose-200">
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead>
+                            <tr class="bg-rose-900 text-white font-bold uppercase text-[9px] tracking-wider">
+                                <th class="p-2 border-b border-rose-800 w-7 text-center">No</th>
+                                <th class="p-2 border-b border-rose-800">Tanggal & Keterangan</th>
+                                <th class="p-2 border-b border-rose-800">Alokasi Ploting Anggaran</th>
+                                <th class="p-2 border-b border-rose-800 text-right">Nominal Profit Kas (Rp)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-rose-100 font-medium">
+                            @foreach ($profitKasWithdrawals as $idx => $pk)
+                                <tr class="hover:bg-rose-50/40 text-[11px]">
+                                    <td class="p-2 text-center text-slate-400 font-mono">{{ $idx + 1 }}</td>
+                                    <td class="p-2">
+                                        <div class="font-bold text-slate-900">{{ $pk->notes ?: 'Prive Profit Kas Direct' }}</div>
+                                        <div class="text-[9px] text-slate-400">
+                                            {{ $pk->date ? $pk->date->format('d/m/Y') : '-' }} • Dicatat oleh: {{ $pk->recordedBy->name ?? 'Admin' }}
+                                        </div>
+                                    </td>
+                                    <td class="p-2 text-slate-600">
+                                        @if ($pk->allocations->isNotEmpty())
+                                            <div class="space-y-0.5">
+                                                @foreach ($pk->allocations as $al)
+                                                    <div class="text-[10px]">
+                                                        • {{ $al->workItem ? $al->workItem->name : ($al->material ? $al->material->name : '-') }}:
+                                                        <strong>Rp {{ number_format($al->amount) }}</strong>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        @else
+                                            <span class="text-slate-400 text-[10px]">Alokasi Otomatis (General)</span>
+                                        @endif
+                                    </td>
+                                    <td class="p-2 text-right font-black text-rose-900 whitespace-nowrap">
+                                        Rp {{ number_format($pk->amount) }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-rose-950 text-white font-black border-t-2 border-rose-900 text-xs">
+                                <td colspan="3" class="p-2.5 text-right uppercase tracking-wide">TOTAL PROFIT DIRECT KAS:</td>
+                                <td class="p-2.5 text-right text-rose-200 font-black text-sm">Rp {{ number_format($totalProfitKas) }}</td>
+                            </tr>
+                            <tr class="bg-indigo-950 text-white font-black border-t-2 border-indigo-900 text-xs">
+                                <td colspan="3" class="p-3 text-right uppercase tracking-wide">GRAND TOTAL AKUMULASI PROFIT PROYEK (BELANJA + KAS):</td>
+                                <td class="p-3 text-right text-amber-300 font-black text-base">Rp {{ number_format($totalProfitGabungan) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        @endif
 
         {{-- Signatures --}}
         <div class="page-break-avoid pt-8 border-t-2 border-purple-200 grid grid-cols-2 gap-8 text-center text-xs">

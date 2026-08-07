@@ -10,7 +10,7 @@ class WorkerController extends Controller
 {
     public function index()
     {
-        $workers = Worker::orderBy('name')->get();
+        $workers = Worker::with('histories.changedBy')->orderBy('name')->get();
 
         return view('pages.admin.workers.index', compact('workers'));
     }

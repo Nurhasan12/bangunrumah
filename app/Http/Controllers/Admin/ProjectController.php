@@ -18,7 +18,8 @@ class ProjectController extends Controller
         $user = auth()->user();
         $query = Project::with([
             'workCategories.workItems',
-            'workCategories.materials',
+            'workCategories.materials.allocations',
+            'workCategories.materials.kasbonAllocations',
             'disbursements',
             'mandorWithdrawals',
             'materialPurchases',
@@ -90,8 +91,9 @@ class ProjectController extends Controller
             'workCategories.materials.allocations',
             'workCategories.materials.kasbonAllocations',
             'purchaseCategories.purchases',
-            'projectWorkers.worker',
+            'projectWorkers.worker.histories',
             'kasbons.worker',
+            'kasbons.payments.payroll',
             'kasbons.allocations.workItem',
             'kasbons.allocations.material',
             'payrolls.details.worker',
@@ -101,9 +103,14 @@ class ProjectController extends Controller
             'disbursements.createdBy',
             'disbursements.workCategory',
             'mandorWithdrawals.recordedBy',
-            'materialPurchases',
+            'mandorWithdrawals.allocations.workItem',
+            'mandorWithdrawals.allocations.material',
+            'materialPurchases.category',
+            'materialPurchases.allocations.material',
             'attendances.worker',
         ]);
+
+        $allWorkers = \App\Models\Worker::where('is_active', true)->orderBy('name')->get();
 
         $chartData = $this->buildChartData($project);
 
@@ -139,7 +146,7 @@ class ProjectController extends Controller
         }
 
         // Check if payroll already exists for this exact week
-        $existingPayroll = Payroll::where('project_id', $project->id)
+        $existingPayroll = Payroll::with('details')->where('project_id', $project->id)
             ->where('period_start', $weekStart->toDateString())
             ->where('period_end', $weekEnd->toDateString())
             ->first();
@@ -149,7 +156,7 @@ class ProjectController extends Controller
             ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()])
             ->get()->groupBy('worker_id');
 
-        $activeKasbons = Kasbon::where('project_id', $project->id)
+        $activeKasbons = Kasbon::with('payments')->where('project_id', $project->id)
             ->whereIn('status', ['belum_lunas', 'dicicil'])
             ->get()->groupBy('worker_id');
 
@@ -240,7 +247,8 @@ class ProjectController extends Controller
             'minWeekStart',
             'prevWeekStart',
             'nextWeekStart',
-            'isAtMinWeek'
+            'isAtMinWeek',
+            'allWorkers'
         ));
     }
 

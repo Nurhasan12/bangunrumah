@@ -1,7 +1,7 @@
 {{-- ══════════════════════ TAB KASBON ══════════════════════ --}}
 <div x-show="tab==='kasbon'" x-cloak class="space-y-5">
     @php
-        $kasbons = $project->kasbons()->with(['worker', 'payments.payroll', 'allocations.workItem', 'allocations.material'])->latest('date')->get();
+        $kasbons = $project->kasbons->sortByDesc('date')->values();
         $kasbonAktif = $kasbons->filter(fn($k) => $k->sisaKasbon() > 0);
         $kasbonJasa = $kasbonAktif->where('fund_source', 'jasa')->sum(fn($k) => $k->sisaKasbon());
         $kasbonBahan = $kasbonAktif->where('fund_source', 'bahan')->sum(fn($k) => $k->sisaKasbon());
@@ -9,7 +9,7 @@
 
         // Group kasbon by worker
         $groupedKasbons = $kasbons->groupBy('worker_id');
-        $allWorkers = \App\Models\Worker::where('is_active', true)->get();
+        $allWorkers = $allWorkers ?? \App\Models\Worker::where('is_active', true)->get();
     @endphp
 
     {{-- Top Header & Summary Cards --}}
