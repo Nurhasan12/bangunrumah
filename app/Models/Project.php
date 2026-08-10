@@ -11,8 +11,18 @@ class Project extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'name', 'client_name', 'location', 'start_date', 'target_end_date',
-        'status', 'public_code', 'budget_jasa', 'budget_bahan', 'total_budget_estimate', 'description', 'created_by',
+        'name',
+        'client_name',
+        'location',
+        'start_date',
+        'target_end_date',
+        'status',
+        'public_code',
+        'budget_jasa',
+        'budget_bahan',
+        'total_budget_estimate',
+        'description',
+        'created_by',
     ];
 
     protected static function booted()
@@ -323,6 +333,12 @@ class Project extends Model
 
         return (int) $categories->flatMap(fn($cat) => $cat->materials ?? collect())
             ->sum(fn($m) => $m->totalUangTerpakai());
+    }
+
+    // total bahan plus prive mandor
+    public function totalBahanPriveMandor(): int
+    {
+        return $this->totalBahanTerpakai() + $this->totalMandorWithdrawalsBahan() + $this->totalMandorWithdrawalsJasa();
     }
 
     /** Sisa anggaran jasa setelah dikurangi terpakai & prive mandor jasa */

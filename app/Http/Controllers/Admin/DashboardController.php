@@ -34,6 +34,13 @@ class DashboardController extends Controller
         $totalAnggaran       = $projects->sum('total_budget_estimate');
         $totalJasaTerpakai   = $projects->sum(fn($p) => $p->totalJasaTerpakai());
         $totalBahanTerpakai  = $projects->sum(fn($p) => $p->totalBahanTerpakai());
+        // agar total pengeluaran sama dihitung yang sudah di ambil mandor juga
+        $totalPriveMandor = $projects->sum(
+            fn($p) => $p->mandorWithdrawals
+                ->whereIn('fund_source', ['bahan', 'jasa', 'profit'])
+                ->sum('amount')
+        );
+        $totalBahanPriveMandor = $totalBahanTerpakai + $totalPriveMandor;
 
         // Total pekerja aktif: admin lihat semua, mandor lihat pekerja di proyeknya saja
         if ($user->isAdmin()) {
@@ -54,6 +61,7 @@ class DashboardController extends Controller
             'totalPekerjaAktif',
             'totalJasaTerpakai',
             'totalBahanTerpakai',
+            'totalBahanPriveMandor',
         ));
     }
 }

@@ -33,10 +33,10 @@
                 </div>
             </div>
             <div class="text-2xl font-bold text-slate-800">Rp
-                {{ number_format(($totalJasaTerpakai + $totalBahanTerpakai) / 1000000, 1) }}M</div>
+                {{ number_format(($totalJasaTerpakai + $totalBahanPriveMandor) / 1000000, 1) }}M</div>
             <div class="text-[10px] text-slate-500 mt-1">
                 Jasa: <strong>Rp {{ number_format($totalJasaTerpakai / 1000000, 1) }}M</strong> | Bahan: <strong>Rp
-                    {{ number_format($totalBahanTerpakai / 1000000, 1) }}M</strong>
+                    {{ number_format($totalBahanPriveMandor / 1000000, 1) }}M</strong>
             </div>
         </div>
 
@@ -86,7 +86,7 @@
                     $pctJasa = $budgetJasa > 0 ? min(100, round(($jasaTerpakai / $budgetJasa) * 100)) : 0;
 
                     $budgetBahan = $project->totalBudgetBahan();
-                    $bahanTerpakai = $project->totalBahanTerpakai();
+                    $bahanTerpakai = $project->totalBahanPriveMandor();
                     $pctBahan = $budgetBahan > 0 ? min(100, round(($bahanTerpakai / $budgetBahan) * 100)) : 0;
 
                     $statusColors = [
@@ -178,7 +178,7 @@
                             <div>
                                 <div class="flex justify-between items-center text-slate-700">
                                     <span class="font-semibold">🟢 Bahan Terpakai: <strong class="text-slate-900">Rp
-                                            {{ number_format($bahanTerpakai) }}</strong></span>
+                                            {{ number_format($totalBahanPriveMandor) }}</strong></span>
                                     <span class="text-[10px] text-slate-400 font-semibold">{{ $pctBahan }}%</span>
                                 </div>
                                 @if ($budgetBahan > 0)
