@@ -1,67 +1,139 @@
 <x-layouts.admin title="Dashboard">
 
     {{-- Summary Cards --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="space-y-2.5 sm:space-y-0 sm:grid sm:grid-cols-12 sm:gap-4 mb-6">
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Proyek Aktif</span>
-                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-                    <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+        {{-- Hero Financial Card --}}
+        <div
+            class="sm:col-span-7 bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-800 flex flex-col justify-between relative overflow-hidden">
+            <div
+                class="absolute -right-6 -bottom-6 w-28 h-28 bg-primary-500/10 rounded-full blur-2xl pointer-events-none">
+            </div>
+
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Realisasi vs
+                        Anggaran</span>
+                </div>
+                <span
+                    class="text-[10px] font-semibold text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-full border border-slate-700">
+                    Finansial Proyek
+                </span>
+            </div>
+
+            <div class="flex items-baseline justify-between gap-3">
+                <div>
+                    <div class="text-xs text-slate-400">Total Terpakai</div>
+                    <div class="text-xl sm:text-2xl font-black text-white tracking-tight">
+                        Rp {{ number_format(($totalJasaTerpakai + $totalBahanPriveMandor) / 1000000, 1) }}M
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div class="text-xs text-slate-400">Total Pagu (RAB)</div>
+                    <div class="text-sm sm:text-base font-bold text-slate-200">
+                        Rp {{ number_format($totalAnggaran / 1000000, 1) }}M
+                    </div>
                 </div>
             </div>
-            <div class="text-2xl font-bold text-slate-800">{{ $totalProyekAktif }}</div>
-            <div class="text-[11px] text-slate-400 mt-1">dari {{ $projects->count() }} total proyek</div>
-        </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Anggaran</span>
-                <div class="w-8 h-8 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center">
-                    <i data-lucide="landmark" class="w-4 h-4"></i>
+            {{-- Progress Bar & Split Budget --}}
+            @php
+                $persenTerpakai =
+                    $totalAnggaran > 0
+                        ? min(100, round((($totalJasaTerpakai + $totalBahanPriveMandor) / $totalAnggaran) * 100))
+                        : 0;
+            @endphp
+            <div class="mt-3 pt-3 border-t border-slate-800/80 space-y-1.5">
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-500 rounded-full" style="width: {{ $persenTerpakai }}%"></div>
                 </div>
-            </div>
-            <div class="text-2xl font-bold text-slate-800">Rp {{ number_format($totalAnggaran / 1000000, 1) }}M</div>
-            <div class="text-[11px] text-slate-400 mt-1">estimasi seluruh proyek</div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Dana Terpakai</span>
-                <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-                    <i data-lucide="wallet" class="w-4 h-4"></i>
+                <div class="flex items-center justify-between text-[10px] text-slate-400">
+                    <span>Jasa: <b class="text-slate-200">Rp
+                            {{ number_format($totalJasaTerpakai / 1000000, 1) }}M</b></span>
+                    <span>Bahan: <b class="text-slate-200">Rp
+                            {{ number_format($totalBahanPriveMandor / 1000000, 1) }}M</b></span>
+                    <span class="text-emerald-400 font-semibold">{{ $persenTerpakai }}% Terserap</span>
                 </div>
-            </div>
-            <div class="text-2xl font-bold text-slate-800">Rp
-                {{ number_format(($totalJasaTerpakai + $totalBahanPriveMandor) / 1000000, 1) }}M</div>
-            <div class="text-[10px] text-slate-500 mt-1">
-                Jasa: <strong>Rp {{ number_format($totalJasaTerpakai / 1000000, 1) }}M</strong> | Bahan: <strong>Rp
-                    {{ number_format($totalBahanPriveMandor / 1000000, 1) }}M</strong>
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pekerja Aktif</span>
-                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                    <i data-lucide="users" class="w-4 h-4"></i>
+        {{-- 3 Secondary Compact Metrics --}}
+        <div class="sm:col-span-5 grid grid-cols-3 sm:grid-cols-1 sm:gap-2.5 gap-2">
+
+            {{-- Metric 1: Proyek Aktif --}}
+            <div
+                class="bg-white rounded-xl border border-slate-200/80 p-2.5 sm:px-3.5 sm:py-2.5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0">
+                    <span
+                        class="text-[9px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">Proyek
+                        Aktif</span>
+                    <div class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5 truncate">
+                        {{ $totalProyekAktif }} <span class="text-[10px] sm:text-xs font-normal text-slate-400">/
+                            {{ $projects->count() }}</span>
+                    </div>
+                </div>
+                <div
+                    class="hidden sm:flex w-6 h-6 rounded-md bg-blue-50 text-blue-600 items-center justify-center shrink-0">
+                    <i data-lucide="folder-kanban" class="w-3 h-3"></i>
                 </div>
             </div>
-            <div class="text-2xl font-bold text-slate-800">{{ $totalPekerjaAktif }}</div>
-            <div class="text-[11px] text-slate-400 mt-1">terdaftar di sistem</div>
+
+            {{-- Metric 2: Pekerja Aktif --}}
+            <div
+                class="bg-white rounded-xl border border-slate-200/80 p-2.5 sm:px-3.5 sm:py-2.5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0">
+                    <span
+                        class="text-[9px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">Tenaga
+                        Kerja</span>
+                    <div class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5 truncate">
+                        {{ $totalPekerjaAktif }} <span
+                            class="text-[10px] sm:text-xs font-normal text-slate-400">Orang</span>
+                    </div>
+                </div>
+                <div
+                    class="hidden sm:flex w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 items-center justify-center shrink-0">
+                    <i data-lucide="users" class="w-3 h-3"></i>
+                </div>
+            </div>
+
+            {{-- Metric 3: Sisa Pagu --}}
+            <div
+                class="bg-white rounded-xl border border-slate-200/80 p-2.5 sm:px-3.5 sm:py-2.5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0">
+                    <span
+                        class="text-[9px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider block truncate">Sisa
+                        Pagu</span>
+                    <div class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5 truncate">
+                        Rp
+                        {{ number_format(max(0, $totalAnggaran - ($totalJasaTerpakai + $totalBahanPriveMandor)) / 1000000, 1) }}M
+                    </div>
+                </div>
+                <div
+                    class="hidden sm:flex w-6 h-6 rounded-md bg-amber-50 text-amber-600 items-center justify-center shrink-0">
+                    <i data-lucide="pie-chart" class="w-3 h-3"></i>
+                </div>
+            </div>
+
         </div>
+
     </div>
 
     {{-- Projects Section --}}
-    <div class="flex items-center justify-between mb-4">
-        <div>
-            <h2 class="text-base font-bold text-slate-800">Semua Proyek</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Pantau status, progress, dan realisasi anggaran jasa & bahan
-                seluruh proyek</p>
+    <div class="border-b border-slate-200/80 pb-2.5 mb-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2">
+                <span class="w-1.5 h-4 rounded-full bg-slate-900"></span>
+                <h2 class="text-sm font-bold text-slate-900">Daftar Proyek</h2>
+            </div>
+            <span class="text-slate-300 hidden sm:inline">•</span>
+            <span class="text-xs text-slate-400 hidden sm:inline">Kelola status dan operasional</span>
         </div>
+
         <a href="{{ route('admin.projects.create') }}"
-            class="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition-all shadow-sm">
-            <i data-lucide="folder-plus" class="w-4 h-4"></i> Buat Proyek
+            class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-[11px] sm:text-xs font-semibold px-3 py-1.5 rounded-lg transition-all">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+            <span>Buat Proyek</span>
         </a>
     </div>
 
