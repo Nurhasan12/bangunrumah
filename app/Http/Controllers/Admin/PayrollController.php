@@ -144,6 +144,8 @@ class PayrollController extends Controller
                 ]);
 
                 $kb->update(['deducted_in_payroll_id' => $payroll->id]);
+                // Unset cached relation agar updateStatus() baca data terbaru dari DB
+                $kb->unsetRelation('payments');
                 $kb->updateStatus();
 
                 $remainingDeduction -= $payAmount;
@@ -360,31 +362,20 @@ class PayrollController extends Controller
         $unpaidDetails = $payroll->details->filter(fn($d) => !$d->isPaid());
 
         if ($mode === 'manual' && !empty($allocations)) {
-            foreach ($unpaidDetails as $detail) {
-                $this->rollbackPayrollDetailAllocations($detail);
-            }
-
+            // Mode manual: alokasi input user (net amount) dialokasikan ke worker pertama.
+            // kasbon_deduction akan ditambahkan otomatis ke work item oleh allocatePayrollDetailToWorkItems.
             $firstDetail = $unpaidDetails->first();
             if ($firstDetail) {
-                foreach ($allocations as $workItemId => $amount) {
-                    $amount = (int) $amount;
-                    if ($amount <= 0) continue;
-
-                    $workItem = WorkItem::whereHas('category', fn($q) => $q->where('project_id', $project->id))
-                        ->find($workItemId);
-
-                    if ($workItem) {
-                        PayrollWorkItemAllocation::create([
-                            'payroll_detail_id' => $firstDetail->id,
-                            'work_item_id'      => $workItem->id,
-                            'amount'            => $amount,
-                        ]);
-                        $workItem->increment('jasa_terpakai', $amount);
-                    }
-                }
+                $this->allocatePayrollDetailToWorkItems($project, $firstDetail, 'manual', $allocations);
+                $firstDetail->update([
+                    'status'  => 'dibayar',
+                    'paid_at' => now(),
+                ]);
             }
 
-            foreach ($unpaidDetails as $detail) {
+            // Worker lainnya pakai mode otomatis
+            foreach ($unpaidDetails->skip(1) as $detail) {
+                $this->allocatePayrollDetailToWorkItems($project, $detail, 'otomatis');
                 $detail->update([
                     'status'  => 'dibayar',
                     'paid_at' => now(),
@@ -399,6 +390,7 @@ class PayrollController extends Controller
                 ]);
             }
         }
+
 
         $this->adjustKasbonFundSourceOnPayment($project, $payroll, true);
 
@@ -443,19 +435,25 @@ class PayrollController extends Controller
             $kasbon = $payment->kasbon;
             if (! $kasbon) continue;
 
-            $amount = (int) $payment->amount;
+            // Refresh kasbon agar sisaKasbon() tidak pakai cache lama
+            $kasbon->unsetRelation('payments');
 
             if ($isPaid) {
+                // Jika kasbon sudah lunas (sisa <= 0), rollback seluruh alokasi kasbon
+                // karena kasbon tidak perlu lagi dibebankan ke anggaran
                 if ($kasbon->sisaKasbon() <= 0) {
                     $kasbonController->rollbackKasbonAllocations($kasbon);
                 } else {
+                    // Kasbon belum lunas: rollback hanya sebagian (sebesar payment ini)
+                    // dari sumber dana yang sesuai
                     if ($kasbon->fund_source === 'bahan') {
-                        $kasbonController->rollbackKasbonFromBahan($project, $amount);
+                        $kasbonController->rollbackKasbonFromBahan($project, (int) $payment->amount);
                     } else {
-                        $kasbonController->rollbackKasbonFromJasa($project, $amount);
+                        $kasbonController->rollbackKasbonFromJasa($project, (int) $payment->amount);
                     }
                 }
             } else {
+                // Payroll dibatalkan: kembalikan alokasi kasbon jika belum ada
                 if ($kasbon->allocations()->count() === 0) {
                     $kasbonController->allocateKasbon($kasbon, $project, $kasbon->allocation_mode ?? 'otomatis');
                 }
@@ -467,10 +465,19 @@ class PayrollController extends Controller
     {
         $this->rollbackPayrollDetailAllocations($detail);
 
+        // Selalu gunakan gross_amount sebagai basis alokasi ke work item.
+        // Logikanya: gross (600k) dialokasikan ke work item, lalu kasbon_allocation
+        // di-rollback (-100k) oleh adjustKasbonFundSourceOnPayment → net effect = 500k di jasa_terpakai.
+        // totalKasbonKeluar() tetap menghitung 100k kasbon secara terpisah di arus kas.
         $amountToAllocate = $detail->gross_amount;
         if ($amountToAllocate <= 0) return;
 
         if ($mode === 'manual' && !empty($manualAllocations)) {
+            // Untuk mode manual, user input = net amount (uang tunai yg dibayar).
+            // Kita tambahkan kasbon_deduction secara otomatis ke work item
+            // agar setelah kasbon rollback oleh adjustKasbonFundSourceOnPayment,
+            // total jasa_terpakai tetap balance (sama seperti mode otomatis).
+            $kasbon_deduction = (int) $detail->kasbon_deduction;
             foreach ($manualAllocations as $workItemId => $amount) {
                 $amount = (int) $amount;
                 if ($amount <= 0) continue;
@@ -486,6 +493,21 @@ class PayrollController extends Controller
                     ]);
 
                     $workItem->increment('jasa_terpakai', $amount);
+                }
+            }
+
+            // Alokasikan kasbon_deduction ke work item (akan dicancel oleh kasbon rollback)
+            if ($kasbon_deduction > 0) {
+                $firstWorkItem = WorkItem::whereHas('category', fn($q) => $q->where('project_id', $project->id))
+                    ->orderBy('sort_order')
+                    ->first();
+                if ($firstWorkItem) {
+                    PayrollWorkItemAllocation::create([
+                        'payroll_detail_id' => $detail->id,
+                        'work_item_id'      => $firstWorkItem->id,
+                        'amount'            => $kasbon_deduction,
+                    ]);
+                    $firstWorkItem->increment('jasa_terpakai', $kasbon_deduction);
                 }
             }
         } else {

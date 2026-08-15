@@ -16,6 +16,10 @@
         $sisaDanaCairBahan = $totalDanaCairBahan - $totalTerpakaiBahan;
 
         $totalBudgetEstimate = $project->totalBudgetEstimate();
+        $totalPengeluaranFisikPekerjaan = $project->totalPengeluaranFisikPekerjaan();
+        $totalPengeluaranReal = $project->totalPengeluaranReal();
+        $totalPengeluaranNett = $project->totalPengeluaranNett();
+
         $totalTerpakaiRealOnly = $totalTerpakaiJasa + $totalTerpakaiBahan;
         $totalPriveAll = $project->totalMandorWithdrawals();
         $totalPriveProfit = $project->totalMandorWithdrawalsProfit();
@@ -34,9 +38,9 @@
         $totalDanaCairUmum = $project->totalDanaCairUmum();
         $totalDanaCairAll = $project->totalDanaCair();
         
-        $sisaKasReal = $totalDanaCairAll - $totalTerpakaiRealOnly;
-        $sisaKasPrive = $totalDanaCairAll - $totalDenganPrive;
-        $sisaKasProfit = $totalDanaCairAll - $totalDenganProfit;
+        $sisaKasReal = $totalDanaCairAll - $totalPengeluaranFisikPekerjaan;
+        $sisaKasPrive = $project->sisaKasTangan();
+        $sisaKasProfit = $project->sisaKasNett();
 
         $kasbonsAktif = $project->kasbons->filter(fn($k) => $k->sisaKasbon() > 0);
         $kasbonAktifTotal = $kasbonsAktif->sum(fn($k) => $k->sisaKasbon());
@@ -263,13 +267,13 @@
                           :class="viewMode === 'real' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : (viewMode === 'prive' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30')"
                           x-text="viewMode === 'real' ? 'Real Pekerjaan' : (viewMode === 'prive' ? '+ Prive Mandor' : '+ Profit Belanja')"></span>
                 </div>
-                <div class="text-base font-extrabold text-amber-400" x-show="viewMode === 'real'">Rp {{ number_format($totalTerpakaiRealOnly) }}</div>
-                <div class="text-base font-extrabold text-purple-300" x-show="viewMode === 'prive'">Rp {{ number_format($totalDenganPrive) }}</div>
-                <div class="text-base font-extrabold text-indigo-300" x-show="viewMode === 'profit'">Rp {{ number_format($totalDenganProfit) }}</div>
+                <div class="text-base font-extrabold text-amber-400" x-show="viewMode === 'real'">Rp {{ number_format($totalPengeluaranFisikPekerjaan) }}</div>
+                <div class="text-base font-extrabold text-purple-300" x-show="viewMode === 'prive'">Rp {{ number_format($totalPengeluaranReal) }}</div>
+                <div class="text-base font-extrabold text-indigo-300" x-show="viewMode === 'profit'">Rp {{ number_format($totalPengeluaranNett) }}</div>
                 <div class="text-[10px] text-slate-400">
-                    <span x-show="viewMode === 'real'">Fisik RAB: Jasa (Rp {{ number_format($totalTerpakaiJasa) }}) + Bahan (Rp {{ number_format($totalTerpakaiBahan) }})</span>
-                    <span x-show="viewMode === 'prive'">RAB Pekerjaan + Prive Mandor (Rp {{ number_format($totalPriveAll) }})</span>
-                    <span x-show="viewMode === 'profit'">RAB Pekerjaan + Prive Mandor + Total Profit (Rp {{ number_format($totalProfitGabungan) }})</span>
+                    <span x-show="viewMode === 'real'">Fisik Kas: Bahan + Kasbon Keluar + Payroll Net</span>
+                    <span x-show="viewMode === 'prive'">Fisik Kas + Prive Mandor (Rp {{ number_format($totalPriveAll) }})</span>
+                    <span x-show="viewMode === 'profit'">Fisik Kas + Prive Mandor + Sisa Profit Proyek (Rp {{ number_format($sisaProfitUnwithdrawn) }})</span>
                 </div>
             </div>
 
@@ -288,9 +292,9 @@
                     <span x-show="viewMode === 'profit'">Rp {{ number_format($sisaKasProfit) }}</span>
                 </div>
                 <div class="text-[10px] text-slate-400">
-                    <span x-show="viewMode === 'real'">Dana Cair - Realisasi Pekerjaan</span>
-                    <span x-show="viewMode === 'prive'">Dana Cair - (RAB + Prive Mandor)</span>
-                    <span x-show="viewMode === 'profit'">Dana Cair - (RAB + Prive + Sisa Profit Proyek)</span>
+                    <span x-show="viewMode === 'real'">Dana Cair - Pengeluaran Fisik (Bahan + Kasbon + Payroll)</span>
+                    <span x-show="viewMode === 'prive'">Dana Cair - Pengeluaran Real (Sisa Kas Tangan Fisik)</span>
+                    <span x-show="viewMode === 'profit'">Dana Cair - Total Pengeluaran Nett (Sisa Kas Nett)</span>
                 </div>
             </div>
         </div>

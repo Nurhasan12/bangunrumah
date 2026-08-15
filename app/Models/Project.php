@@ -11,8 +11,18 @@ class Project extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'name', 'client_name', 'location', 'start_date', 'target_end_date',
-        'status', 'public_code', 'budget_jasa', 'budget_bahan', 'total_budget_estimate', 'description', 'created_by',
+        'name',
+        'client_name',
+        'location',
+        'start_date',
+        'target_end_date',
+        'status',
+        'public_code',
+        'budget_jasa',
+        'budget_bahan',
+        'total_budget_estimate',
+        'description',
+        'created_by',
     ];
 
     protected static function booted()
@@ -217,25 +227,26 @@ class Project extends Model
         return (int) $this->mandorWithdrawals()->whereIn('fund_source', ['jasa', 'bahan'])->sum('amount');
     }
 
-    public function totalPengeluaranReal(): int
+    public function totalPayrollNetPaid(): int
     {
-        $bahan = $this->totalBahanTerpakai();
-
-        $kasbon = $this->totalKasbonKeluar();
-
         if ($this->relationLoaded('payrolls') && $this->payrolls->every(fn($p) => $p->relationLoaded('details'))) {
-            $payroll = (int) $this->payrolls->flatMap(fn($p) => $p->details)
-                ->whereIn('status', ['dibayar', 'lunas'])
-                ->sum('net_amount');
-        } else {
-            $payroll = (int) PayrollDetail::whereHas('payroll', fn($q) => $q->where('project_id', $this->id))
+            return (int) $this->payrolls->flatMap(fn($p) => $p->details)
                 ->whereIn('status', ['dibayar', 'lunas'])
                 ->sum('net_amount');
         }
+        return (int) PayrollDetail::whereHas('payroll', fn($q) => $q->where('project_id', $this->id))
+            ->whereIn('status', ['dibayar', 'lunas'])
+            ->sum('net_amount');
+    }
 
-        $prive = $this->totalMandorWithdrawals();
+    public function totalPengeluaranFisikPekerjaan(): int
+    {
+        return $this->totalBahanTerpakai() + $this->totalKasbonKeluar() + $this->totalPayrollNetPaid();
+    }
 
-        return $bahan + $kasbon + $payroll + $prive;
+    public function totalPengeluaranReal(): int
+    {
+        return $this->totalPengeluaranFisikPekerjaan() + $this->totalMandorWithdrawals();
     }
 
     public function sisaKasTangan(): int
@@ -322,6 +333,12 @@ class Project extends Model
 
         return (int) $categories->flatMap(fn($cat) => $cat->materials ?? collect())
             ->sum(fn($m) => $m->totalUangTerpakai());
+    }
+
+    // total bahan plus prive mandor
+    public function totalBahanPriveMandor(): int
+    {
+        return $this->totalBahanTerpakai() + $this->totalMandorWithdrawalsBahan() + $this->totalMandorWithdrawalsJasa();
     }
 
     /** Sisa anggaran jasa setelah dikurangi terpakai & prive mandor jasa */
