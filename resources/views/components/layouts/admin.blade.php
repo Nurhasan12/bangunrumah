@@ -150,6 +150,12 @@
                 <span>Proyek</span>
             </a>
 
+            <a href="{{ route('admin.cashflow.index') }}"
+                class="group flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all {{ request()->routeIs('admin.cashflow.*') ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200' }}">
+                <i data-lucide="wallet-cards" class="w-4 h-4 shrink-0 transition-transform group-hover:scale-105"></i>
+                <span>Arus Kas & Keuangan</span>
+            </a>
+
             <a href="{{ route('admin.workers.index') }}"
                 class="group flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all {{ request()->routeIs('admin.workers.*') ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200' }}">
                 <i data-lucide="users" class="w-4 h-4 shrink-0 transition-transform group-hover:scale-105"></i>
@@ -355,6 +361,8 @@
             }
         }, true);
     </script>
+
+    @stack('scripts')
 </body>
 
 </html>

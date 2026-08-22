@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\MaterialPurchaseController;
 use App\Http\Controllers\Admin\PurchaseCategoryController;
 use App\Http\Controllers\Admin\LandingAdminController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\CashflowController;
 
 Route::get('/', [LandingController::class, 'index'])->name('home');
 
@@ -29,6 +30,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('cashflow', [CashflowController::class, 'index'])->name('cashflow.index');
         Route::get('attendances', [AttendanceController::class, 'globalIndex'])->name('attendances.index');
         Route::resource('projects', ProjectController::class);
         Route::resource('workers', WorkerController::class)->only(['index', 'store', 'update', 'destroy']);

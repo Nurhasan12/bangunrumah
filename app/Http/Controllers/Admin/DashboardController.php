@@ -33,15 +33,18 @@ class DashboardController extends Controller
 
         $totalProyekAktif    = $projects->where('status', 'berjalan')->count();
         $totalAnggaran       = $projects->sum(fn($p) => $p->total_budget_estimate ?: ($p->totalBudgetJasa() + $p->totalBudgetBahan()));
-        $totalJasaTerpakai   = $projects->sum(fn($p) => $p->totalJasaTerpakai());
-        $totalBahanTerpakai  = $projects->sum(fn($p) => $p->totalBahanTerpakai());
-        // agar total pengeluaran sama dihitung yang sudah di ambil mandor juga
-        $totalPriveMandor = $projects->sum(
-            fn($p) => $p->mandorWithdrawals
-                ->whereIn('fund_source', ['bahan', 'jasa', 'profit'])
-                ->sum('amount')
-        );
-        $totalBahanPriveMandor = $totalBahanTerpakai + $totalPriveMandor;
+        $totalJasaReal       = $projects->sum(fn($p) => $p->totalJasaTerpakai());
+        $totalBahanReal      = $projects->sum(fn($p) => $p->totalBahanTerpakai());
+        $totalRealFisik      = $totalJasaReal + $totalBahanReal;
+
+        // Prive operasional (jasa & bahan) + Total Profit Proyek (belanja + profit kas)
+        $totalPriveJasa        = $projects->sum(fn($p) => $p->mandorWithdrawals->where('fund_source', 'jasa')->sum('amount'));
+        $totalPriveBahan       = $projects->sum(fn($p) => $p->mandorWithdrawals->where('fund_source', 'bahan')->sum('amount'));
+        $totalProfitGabungan   = $projects->sum(fn($p) => $p->totalProfitGabungan());
+
+        $totalJasaSemua      = $totalJasaReal + $totalPriveJasa;
+        $totalBahanSemua     = $totalBahanReal + $totalPriveBahan + $totalProfitGabungan;
+        $totalSemuaTerpakai  = $totalJasaSemua + $totalBahanSemua;
 
         // Total pekerja aktif: admin lihat semua, mandor lihat pekerja di proyeknya saja
         if ($user->isAdmin()) {
@@ -58,15 +61,32 @@ class DashboardController extends Controller
         // Siapkan statistik per-proyek untuk filtering reaktif Alpine.js
         $projectStats = $projects->mapWithKeys(function ($p) {
             $budget = (int) ($p->total_budget_estimate ?: ($p->totalBudgetJasa() + $p->totalBudgetBahan()));
-            $jasaTerpakai = (int) $p->totalJasaTerpakai();
-            $bahanTerpakai = (int) $p->totalBahanTerpakai();
-            $priveMandor = (int) $p->mandorWithdrawals
-                ->whereIn('fund_source', ['bahan', 'jasa', 'profit'])
-                ->sum('amount');
-            $bahanPriveMandor = $bahanTerpakai + $priveMandor;
-            $totalTerpakai = $jasaTerpakai + $bahanPriveMandor;
+            $budgetJasa = (int) $p->totalBudgetJasa();
+            $budgetBahan = (int) $p->totalBudgetBahan();
+
+            $jasaReal = (int) $p->totalJasaTerpakai();
+            $bahanReal = (int) $p->totalBahanTerpakai();
+            $realTotal = $jasaReal + $bahanReal;
+
+            // Prive & profit dialokasikan ke masing-masing pos Jasa dan Bahan
+            $priveJasa = (int) $p->mandorWithdrawals->where('fund_source', 'jasa')->sum('amount');
+            $priveBahan = (int) $p->mandorWithdrawals->where('fund_source', 'bahan')->sum('amount');
+            $profitGabungan = (int) $p->totalProfitGabungan();
+
+            $jasaSemua = $jasaReal + $priveJasa;
+            $bahanSemua = $bahanReal + $priveBahan + $profitGabungan;
+            $totalTerpakai = $jasaSemua + $bahanSemua;
+
             $sisaPagu = (int) max(0, $budget - $totalTerpakai);
+            $sisaPaguReal = (int) max(0, $budget - $realTotal);
+
+            $pctJasaReal = $budgetJasa > 0 ? min(100, round(($jasaReal / $budgetJasa) * 100)) : 0;
+            $pctJasaSemua = $budgetJasa > 0 ? min(100, round(($jasaSemua / $budgetJasa) * 100)) : 0;
+            $pctBahanReal = $budgetBahan > 0 ? min(100, round(($bahanReal / $budgetBahan) * 100)) : 0;
+            $pctBahanSemua = $budgetBahan > 0 ? min(100, round(($bahanSemua / $budgetBahan) * 100)) : 0;
+
             $persenTerpakai = $budget > 0 ? min(100, round(($totalTerpakai / $budget) * 100)) : 0;
+            $persenReal = $budget > 0 ? min(100, round(($realTotal / $budget) * 100)) : 0;
 
             return [
                 $p->id => [
@@ -78,13 +98,22 @@ class DashboardController extends Controller
                     'status_label' => $p->statusLabel(),
                     'status_color' => $p->statusColor(),
                     'budget' => $budget,
-                    'jasa_terpakai' => $jasaTerpakai,
-                    'bahan_terpakai' => $bahanTerpakai,
-                    'prive_mandor' => $priveMandor,
-                    'bahan_prive_mandor' => $bahanPriveMandor,
+                    'budget_jasa' => $budgetJasa,
+                    'budget_bahan' => $budgetBahan,
+                    'jasa_real' => $jasaReal,
+                    'bahan_real' => $bahanReal,
+                    'jasa_semua' => $jasaSemua,
+                    'bahan_semua' => $bahanSemua,
+                    'real_total' => $realTotal,
                     'total_terpakai' => $totalTerpakai,
+                    'pct_jasa_real' => (int) $pctJasaReal,
+                    'pct_jasa_semua' => (int) $pctJasaSemua,
+                    'pct_bahan_real' => (int) $pctBahanReal,
+                    'pct_bahan_semua' => (int) $pctBahanSemua,
                     'sisa_pagu' => $sisaPagu,
+                    'sisa_pagu_real' => $sisaPaguReal,
                     'persen_terpakai' => (int) $persenTerpakai,
+                    'persen_real' => (int) $persenReal,
                     'workers_count' => (int) $p->activeWorkersCount(),
                     'progress' => (int) $p->overallProgress(),
                 ]
@@ -99,25 +128,36 @@ class DashboardController extends Controller
             'total_projects' => $projects->count(),
             'active_projects' => $totalProyekAktif,
             'budget' => (int) $totalAnggaran,
-            'jasa_terpakai' => (int) $totalJasaTerpakai,
-            'bahan_terpakai' => (int) $totalBahanTerpakai,
-            'prive_mandor' => (int) $totalPriveMandor,
-            'bahan_prive_mandor' => (int) $totalBahanPriveMandor,
-            'total_terpakai' => (int) ($totalJasaTerpakai + $totalBahanPriveMandor),
-            'sisa_pagu' => (int) max(0, $totalAnggaran - ($totalJasaTerpakai + $totalBahanPriveMandor)),
-            'persen_terpakai' => $totalAnggaran > 0 ? min(100, round((($totalJasaTerpakai + $totalBahanPriveMandor) / $totalAnggaran) * 100)) : 0,
+            'jasa_real' => (int) $totalJasaReal,
+            'bahan_real' => (int) $totalBahanReal,
+            'jasa_semua' => (int) $totalJasaSemua,
+            'bahan_semua' => (int) $totalBahanSemua,
+            'real_total' => (int) $totalRealFisik,
+            'total_terpakai' => (int) $totalSemuaTerpakai,
+            'sisa_pagu' => (int) max(0, $totalAnggaran - $totalSemuaTerpakai),
+            'sisa_pagu_real' => (int) max(0, $totalAnggaran - $totalRealFisik),
+            'persen_terpakai' => $totalAnggaran > 0 ? min(100, round(($totalSemuaTerpakai / $totalAnggaran) * 100)) : 0,
+            'persen_real' => $totalAnggaran > 0 ? min(100, round(($totalRealFisik / $totalAnggaran) * 100)) : 0,
             'workers_count' => (int) $totalPekerjaAktif,
             'progress' => 0,
         ];
+
+        $totalJasaTerpakai = $totalJasaReal;
+        $totalBahanTerpakai = $totalBahanReal;
 
         return view('pages.admin.dashboard', compact(
             'projects',
             'totalProyekAktif',
             'totalAnggaran',
             'totalPekerjaAktif',
+            'totalJasaReal',
+            'totalBahanReal',
+            'totalJasaSemua',
+            'totalBahanSemua',
             'totalJasaTerpakai',
             'totalBahanTerpakai',
-            'totalBahanPriveMandor',
+            'totalRealFisik',
+            'totalSemuaTerpakai',
             'projectStats',
             'overallStats',
         ));

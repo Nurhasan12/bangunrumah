@@ -105,26 +105,40 @@
         {{-- Summary Cards Grid --}}
         <div class="space-y-2.5 sm:space-y-0 sm:grid sm:grid-cols-12 sm:gap-4">
 
-            {{-- Hero Financial Card (Realisasi vs Anggaran + Sisa Pagu) --}}
+            {{-- Hero Financial Card (Realisasi vs Anggaran + Sisa Pagu with Filter) --}}
             <div
                 class="sm:col-span-8 bg-slate-900 text-white rounded-xl sm:rounded-2xl p-3.5 sm:p-5 shadow-sm border border-slate-800 flex flex-col justify-between relative overflow-hidden">
                 <div
                     class="absolute -right-6 -bottom-6 w-28 sm:w-32 h-28 sm:h-32 bg-primary-500/10 rounded-full blur-2xl pointer-events-none">
                 </div>
 
-                {{-- Header --}}
-                <div class="flex items-center justify-between gap-2 mb-2.5 sm:mb-3.5">
-                    <div class="flex items-center gap-1.5 sm:gap-2">
-                        <span class="w-1.5 sm:w-2 h-1.5 sm:h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span class="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                {{-- Header + Realisasi Mode Filter --}}
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 sm:mb-3.5">
+                    <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                        <span class="w-1.5 sm:w-2 h-1.5 sm:h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                        <span class="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider truncate">
                             Realisasi vs Anggaran
                         </span>
+                        <span
+                            class="text-[9px] sm:text-[10px] font-semibold text-slate-300 bg-slate-800/90 px-2 sm:px-2.5 py-0.5 rounded-full border border-slate-700 max-w-[120px] sm:max-w-[160px] truncate"
+                            x-text="selectedProjectId === 'all' ? 'Semua Proyek' : currentStats.name">
+                            Semua Proyek
+                        </span>
                     </div>
-                    <span
-                        class="text-[9px] sm:text-[10px] font-semibold text-slate-300 bg-slate-800/90 px-2 sm:px-2.5 py-0.5 rounded-full border border-slate-700 max-w-[140px] sm:max-w-[200px] truncate"
-                        x-text="selectedProjectId === 'all' ? 'Semua Proyek' : currentStats.name">
-                        Semua Proyek
-                    </span>
+
+                    {{-- Filter Tabs: Semua vs Real --}}
+                    <div class="inline-flex items-center bg-slate-950/80 p-0.5 sm:p-1 rounded-lg sm:rounded-xl border border-slate-800 shrink-0">
+                        <button type="button" @click="realisasiFilter = 'all'"
+                            :class="realisasiFilter === 'all' ? 'bg-primary-600 text-white shadow-xs font-bold' : 'text-slate-400 hover:text-slate-200 font-medium'"
+                            class="px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-md sm:rounded-lg text-[9px] sm:text-[10px] transition-all cursor-pointer">
+                            Semua
+                        </button>
+                        <button type="button" @click="realisasiFilter = 'real'"
+                            :class="realisasiFilter === 'real' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'text-slate-400 hover:text-slate-200 font-medium'"
+                            class="px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-md sm:rounded-lg text-[9px] sm:text-[10px] transition-all cursor-pointer">
+                            Real
+                        </button>
+                    </div>
                 </div>
 
                 {{-- 3 Key Financial Boxes in 3-col on Mobile & Desktop --}}
@@ -139,23 +153,29 @@
                         </div>
                     </div>
 
-                    {{-- 2. Realisasi Terpakai --}}
+                    {{-- 2. Realisasi / Penarikan Terpakai --}}
                     <div class="bg-slate-800/80 border border-slate-700/60 rounded-lg sm:rounded-xl p-2 sm:p-3 min-w-0">
-                        <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">Realisasi</div>
+                        <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate"
+                            x-text="realisasiFilter === 'all' ? 'Realisasi' : 'Realisasi Real'">
+                            Realisasi
+                        </div>
                         <div class="text-[11px] sm:text-base font-black text-emerald-400 mt-0.5 sm:mt-1 tracking-tight truncate"
-                            :title="formatRp(currentStats.total_terpakai)"
-                            x-text="formatRp(currentStats.total_terpakai)">
-                            Rp {{ number_format($totalJasaTerpakai + $totalBahanPriveMandor) }}
+                            :title="formatRp(currentRealisasiAmount)"
+                            x-text="formatRp(currentRealisasiAmount)">
+                            Rp {{ number_format($totalSemuaTerpakai) }}
                         </div>
                     </div>
 
                     {{-- 3. Sisa Pagu --}}
                     <div class="bg-slate-800/80 border border-slate-700/60 rounded-lg sm:rounded-xl p-2 sm:p-3 min-w-0">
-                        <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">Sisa Pagu</div>
+                        <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate"
+                            x-text="realisasiFilter === 'real' ? 'Sisa Pagu (Real)' : 'Sisa Pagu'">
+                            Sisa Pagu
+                        </div>
                         <div class="text-[11px] sm:text-base font-black text-amber-400 mt-0.5 sm:mt-1 tracking-tight truncate"
-                            :title="formatRp(currentStats.sisa_pagu)"
-                            x-text="formatRp(currentStats.sisa_pagu)">
-                            Rp {{ number_format(max(0, $totalAnggaran - ($totalJasaTerpakai + $totalBahanPriveMandor))) }}
+                            :title="formatRp(currentSisaPagu)"
+                            x-text="formatRp(currentSisaPagu)">
+                            Rp {{ number_format(max(0, $totalAnggaran - $totalSemuaTerpakai)) }}
                         </div>
                     </div>
                 </div>
@@ -163,21 +183,40 @@
                 {{-- Progress Bar & Split Budget Breakdown --}}
                 <div class="pt-2.5 sm:pt-3 border-t border-slate-800/80 space-y-1.5 sm:space-y-2">
                     <div class="flex items-center justify-between text-[10px] sm:text-[11px]">
-                        <span class="text-slate-400 font-medium">Penyerapan Anggaran</span>
-                        <span class="text-emerald-400 font-bold" x-text="currentStats.persen_terpakai + '% Terserap'">
+                        <span class="text-slate-400 font-medium"
+                            x-text="realisasiFilter === 'all' ? 'Penyerapan Anggaran (Semua)' : 'Penyerapan Real Fisik (Jasa + Bahan)'">
+                            Penyerapan Anggaran
+                        </span>
+                        <span class="font-bold text-emerald-400"
+                            x-text="currentPersen + '% Terserap'">
                             {{ $overallStats['persen_terpakai'] }}% Terserap
                         </span>
                     </div>
 
                     <div class="w-full h-1.5 sm:h-2 bg-slate-800 rounded-full overflow-hidden">
                         <div class="h-full bg-emerald-500 rounded-full transition-all duration-500"
-                            :style="'width: ' + currentStats.persen_terpakai + '%'"
+                            :style="'width: ' + currentPersen + '%'"
                             style="width: {{ $overallStats['persen_terpakai'] }}%"></div>
                     </div>
 
+                    {{-- Breakdown Footer --}}
                     <div class="flex flex-wrap items-center justify-between gap-1 sm:gap-2 text-[9px] sm:text-[10px] text-slate-400 pt-0.5">
-                        <span class="truncate">Jasa: <b class="text-slate-200" x-text="formatRp(currentStats.jasa_terpakai)">Rp {{ number_format($totalJasaTerpakai) }}</b></span>
-                        <span class="truncate">Bahan (+Prive): <b class="text-slate-200" x-text="formatRp(currentStats.bahan_prive_mandor)">Rp {{ number_format($totalBahanPriveMandor) }}</b></span>
+                        {{-- Mode Semua --}}
+                        <template x-if="realisasiFilter === 'all'">
+                            <div class="flex flex-wrap items-center justify-between w-full gap-1 sm:gap-2">
+                                <span class="truncate">🔵 Jasa: <b class="text-slate-200" x-text="formatRp(currentStats.jasa_semua)">Rp {{ number_format($totalJasaSemua) }}</b></span>
+                                <span class="truncate">🟢 Bahan: <b class="text-slate-200" x-text="formatRp(currentStats.bahan_semua)">Rp {{ number_format($totalBahanSemua) }}</b></span>
+                            </div>
+                        </template>
+
+                        {{-- Mode Real --}}
+                        <template x-if="realisasiFilter === 'real'">
+                            <div class="flex flex-wrap items-center justify-between w-full gap-1 sm:gap-2">
+                                <span class="truncate">🔵 Jasa (Payroll): <b class="text-slate-200" x-text="formatRp(currentStats.jasa_real)">Rp {{ number_format($totalJasaReal) }}</b></span>
+                                <span class="truncate">🟢 Bahan (Material): <b class="text-slate-200" x-text="formatRp(currentStats.bahan_real)">Rp {{ number_format($totalBahanReal) }}</b></span>
+                                <span class="truncate">Total Real Fisik: <b class="text-emerald-300" x-text="formatRp(currentStats.real_total)">Rp {{ number_format($totalRealFisik) }}</b></span>
+                            </div>
+                        </template>
                     </div>
                 </div>
             </div>
@@ -200,33 +239,15 @@
                         </div>
                     </div>
 
-                    <div class="mt-1 sm:mt-2">
-                        {{-- Overall State --}}
-                        <div x-show="selectedProjectId === 'all'">
-                            <div class="text-xs sm:text-lg font-black text-slate-800 tracking-tight truncate">
-                                {{ $totalProyekAktif }} <span class="text-[10px] sm:text-xs font-normal text-slate-400">/
-                                    {{ $projects->count() }}</span>
-                            </div>
-                            <p class="text-[9px] sm:text-[10px] text-slate-400 mt-0.5 truncate">Sedang berjalan</p>
+                    <div>
+                        <div class="text-xs sm:text-base font-black text-slate-800 tracking-tight mt-1 truncate"
+                            x-text="selectedProjectId === 'all' ? '{{ $totalProyekAktif }} Berjalan' : currentStats.status_label">
+                            {{ $totalProyekAktif }} Berjalan
                         </div>
-
-                        {{-- Filtered State --}}
-                        <div x-show="selectedProjectId !== 'all'" x-cloak>
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="text-[11px] sm:text-sm font-bold text-slate-800 capitalize truncate"
-                                    x-text="currentStats.status_label"></span>
-                                <span class="inline-flex items-center px-1.5 py-0.2 sm:px-2 sm:py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold"
-                                    :class="{
-                                        'bg-amber-100 text-amber-700': currentStats.status === 'persiapan',
-                                        'bg-blue-100 text-blue-700': currentStats.status === 'berjalan',
-                                        'bg-emerald-100 text-emerald-700': currentStats.status === 'selesai',
-                                        'bg-red-100 text-red-700': currentStats.status === 'ditunda'
-                                    }"
-                                    x-text="currentStats.progress + '% Fisik'">
-                                </span>
-                            </div>
-                            <p class="text-[9px] sm:text-[10px] text-slate-400 mt-0.5 truncate" x-text="currentStats.location || 'Lokasi proyek'"></p>
-                        </div>
+                        <p class="text-[9px] sm:text-[11px] text-slate-400 mt-0.5 truncate"
+                            x-text="selectedProjectId === 'all' ? 'Dari total {{ $projects->count() }} proyek' : (currentStats.client_name ? 'Klien: ' + currentStats.client_name : currentStats.location)">
+                            Dari total {{ $projects->count() }} proyek
+                        </p>
                     </div>
                 </div>
 
@@ -240,19 +261,19 @@
                             Tenaga Kerja
                         </span>
                         <div
-                            class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                            <i data-lucide="users" class="w-3 h-3 sm:w-4 sm:h-4"></i>
+                            class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="hard-hat" class="w-3 h-3 sm:w-4 sm:h-4"></i>
                         </div>
                     </div>
 
-                    <div class="mt-1 sm:mt-2">
-                        <div class="text-xs sm:text-lg font-black text-slate-800 tracking-tight truncate">
-                            <span x-text="currentStats.workers_count">{{ $totalPekerjaAktif }}</span>
-                            <span class="text-[10px] sm:text-xs font-normal text-slate-400">Orang</span>
+                    <div>
+                        <div class="text-xs sm:text-base font-black text-slate-800 tracking-tight mt-1 truncate"
+                            x-text="selectedProjectId === 'all' ? '{{ $totalPekerjaAktif }} Orang' : (currentStats.workers_count || 0) + ' Orang'">
+                            {{ $totalPekerjaAktif }} Orang
                         </div>
-                        <p class="text-[9px] sm:text-[10px] text-slate-400 mt-0.5 truncate"
-                            x-text="selectedProjectId === 'all' ? 'Total pekerja aktif' : 'Pekerja di proyek ini'">
-                            Total pekerja aktif
+                        <p class="text-[9px] sm:text-[11px] text-slate-400 mt-0.5 truncate"
+                            x-text="selectedProjectId === 'all' ? 'Di seluruh proyek aktif' : 'Ditugaskan di proyek ini'">
+                            Di seluruh proyek aktif
                         </p>
                     </div>
                 </div>
@@ -261,58 +282,55 @@
 
         </div>
 
-        {{-- Projects Section Header --}}
-        <div class="border-b border-slate-200/80 pb-2 sm:pb-2.5 flex items-center justify-between gap-2 sm:gap-3 pt-1">
-            <div class="flex items-center gap-2 sm:gap-3">
-                <div class="flex items-center gap-1.5 sm:gap-2">
-                    <span class="w-1.5 h-3.5 sm:h-4 rounded-full bg-slate-900"></span>
-                    <h2 class="text-xs sm:text-sm font-bold text-slate-900">Daftar Proyek</h2>
-                </div>
-                <span class="text-slate-300 hidden sm:inline">•</span>
-                <span class="text-xs text-slate-400 hidden sm:inline"
-                    x-text="selectedProjectId === 'all' ? 'Semua status dan operasional' : 'Menampilkan proyek terpilih'">
-                    Kelola status dan operasional
-                </span>
+        {{-- Section 3: Daftar Proyek --}}
+        <div class="flex items-center justify-between pt-2">
+            <div>
+                <h2 class="text-sm sm:text-base font-bold text-slate-800 tracking-tight">Daftar Proyek</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Monitoring progress dan penggunaan anggaran per proyek</p>
             </div>
-
-            <div class="flex items-center gap-1.5 sm:gap-2">
-                <button type="button" x-show="selectedProjectId !== 'all'" @click="selectedProjectId = 'all'" x-cloak
-                    class="text-[10px] sm:text-[11px] text-primary-600 hover:text-primary-700 font-semibold px-1.5 py-0.5 hover:underline">
-                    Lihat Semua
-                </button>
+            @if (auth()->user()->isAdmin())
                 <a href="{{ route('admin.projects.create') }}"
-                    class="inline-flex items-center gap-1 sm:gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-[10px] sm:text-xs font-semibold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg transition-all">
-                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
-                    <span>Buat Proyek</span>
+                    class="inline-flex items-center gap-1.5 bg-primary-600 text-white text-xs font-semibold px-3 py-2 rounded-xl hover:bg-primary-700 transition shadow-sm">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Proyek Baru</span>
                 </a>
-            </div>
+            @endif
         </div>
 
         {{-- Projects Grid --}}
         @if ($projects->isEmpty())
-            <div class="bg-white rounded-xl sm:rounded-2xl border border-slate-200 border-dashed p-10 sm:p-16 text-center">
-                <i data-lucide="building-2" class="w-8 h-8 sm:w-10 sm:h-10 text-slate-300 mx-auto mb-2.5"></i>
-                <h3 class="text-xs sm:text-sm font-semibold text-slate-700 mb-1">Belum ada proyek</h3>
-                <p class="text-[11px] sm:text-xs text-slate-400 mb-3 sm:mb-4">Mulai dengan membuat proyek baru</p>
-                <a href="{{ route('admin.projects.create') }}"
-                    class="inline-flex items-center gap-1.5 bg-primary-600 text-white text-xs font-semibold px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg hover:bg-primary-700 transition-all">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Buat Proyek Pertama
-                </a>
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 sm:p-12 text-center">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3 text-slate-400">
+                    <i data-lucide="folder-kanban" class="w-6 h-6"></i>
+                </div>
+                <h3 class="font-bold text-slate-700 text-sm">Belum Ada Proyek</h3>
+                <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+                    {{ auth()->user()->isAdmin() ? 'Mulai dengan menambahkan proyek baru untuk memantau progress dan keuangan.' : 'Belum ada proyek yang ditugaskan kepada Anda.' }}
+                </p>
             </div>
         @else
-            <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
                 @foreach ($projects as $project)
                     @php
                         $progress = $project->overallProgress();
 
                         $budgetJasa = $project->totalBudgetJasa();
-                        $jasaTerpakai = $project->totalJasaTerpakai();
-                        $pctJasa = $budgetJasa > 0 ? min(100, round(($jasaTerpakai / $budgetJasa) * 100)) : 0;
+                        $jasaReal = $project->totalJasaTerpakai();
+                        $priveJasa = (int) $project->mandorWithdrawals->where('fund_source', 'jasa')->sum('amount');
+                        $jasaSemua = $jasaReal + $priveJasa;
+                        $pctJasaReal = $budgetJasa > 0 ? min(100, round(($jasaReal / $budgetJasa) * 100)) : 0;
+                        $pctJasaSemua = $budgetJasa > 0 ? min(100, round(($jasaSemua / $budgetJasa) * 100)) : 0;
 
                         $budgetBahan = $project->totalBudgetBahan();
-                        $bahanTerpakai = $project->totalBahanTerpakai();
-                        $bahanPriveMandor = $project->totalBahanPriveMandor();
-                        $pctBahan = $budgetBahan > 0 ? min(100, round(($bahanPriveMandor / $budgetBahan) * 100)) : 0;
+                        $bahanReal = $project->totalBahanTerpakai();
+                        $priveBahan = (int) $project->mandorWithdrawals->where('fund_source', 'bahan')->sum('amount');
+                        $profitGabungan = (int) $project->totalProfitGabungan();
+                        $bahanSemua = $bahanReal + $priveBahan + $profitGabungan;
+                        $pctBahanReal = $budgetBahan > 0 ? min(100, round(($bahanReal / $budgetBahan) * 100)) : 0;
+                        $pctBahanSemua = $budgetBahan > 0 ? min(100, round(($bahanSemua / $budgetBahan) * 100)) : 0;
+
+                        $realTotal = $jasaReal + $bahanReal;
+                        $totalTerpakaiSemua = $jasaSemua + $bahanSemua;
 
                         $statusColors = [
                             'persiapan' => 'bg-amber-100 text-amber-700',
@@ -382,10 +400,13 @@
                                             </div>
                                         </div>
                                         <div class="text-right">
-                                            <div class="text-slate-400 font-medium text-[9px] sm:text-[10px] uppercase truncate">Realisasi (J+B)
+                                            <div class="text-slate-400 font-medium text-[9px] sm:text-[10px] uppercase truncate"
+                                                x-text="realisasiFilter === 'all' ? 'Total Terpakai' : 'Realisasi (Real)'">
+                                                Total Terpakai
                                             </div>
-                                            <div class="font-black text-slate-800 mt-0.5 truncate">
-                                                Rp {{ number_format($jasaTerpakai + $bahanTerpakai) }}
+                                            <div class="font-black text-slate-800 mt-0.5 truncate"
+                                                x-text="realisasiFilter === 'all' ? formatRp({{ $totalTerpakaiSemua }}) : formatRp({{ $realTotal }})">
+                                                Rp {{ number_format($totalTerpakaiSemua) }}
                                             </div>
                                         </div>
                                     </div>
@@ -393,28 +414,32 @@
                                     <div class="space-y-1.5 sm:space-y-2 text-[10px] sm:text-[11px]">
                                         <div>
                                             <div class="flex justify-between items-center text-slate-700">
-                                                <span class="font-semibold truncate">🔵 Jasa: <strong class="text-slate-900">Rp
-                                                        {{ number_format($jasaTerpakai) }}</strong></span>
-                                                <span class="text-[9px] sm:text-[10px] text-slate-400 font-semibold">{{ $pctJasa }}%</span>
+                                                <span class="font-semibold truncate">🔵 Jasa: <strong class="text-slate-900"
+                                                    x-text="realisasiFilter === 'all' ? formatRp({{ $jasaSemua }}) : formatRp({{ $jasaReal }})">Rp {{ number_format($jasaSemua) }}</strong></span>
+                                                <span class="text-[9px] sm:text-[10px] text-slate-400 font-semibold"
+                                                    x-text="(realisasiFilter === 'all' ? '{{ $pctJasaSemua }}' : '{{ $pctJasaReal }}') + '%'">{{ $pctJasaSemua }}%</span>
                                             </div>
                                             @if ($budgetJasa > 0)
                                                 <div class="h-1 bg-slate-200 rounded-full overflow-hidden mt-0.5">
-                                                    <div class="h-full bg-blue-500 rounded-full"
-                                                        style="width: {{ $pctJasa }}%"></div>
+                                                    <div class="h-full bg-blue-500 rounded-full transition-all duration-500"
+                                                        :style="'width: ' + (realisasiFilter === 'all' ? '{{ $pctJasaSemua }}' : '{{ $pctJasaReal }}') + '%'"
+                                                        style="width: {{ $pctJasaSemua }}%"></div>
                                                 </div>
                                             @endif
                                         </div>
 
                                         <div>
                                             <div class="flex justify-between items-center text-slate-700">
-                                                <span class="font-semibold truncate">🟢 Bahan: <strong class="text-slate-900">Rp
-                                                        {{ number_format($bahanTerpakai) }}</strong></span>
-                                                <span class="text-[9px] sm:text-[10px] text-slate-400 font-semibold">{{ $pctBahan }}%</span>
+                                                <span class="font-semibold truncate">🟢 Bahan: <strong class="text-slate-900"
+                                                    x-text="realisasiFilter === 'all' ? formatRp({{ $bahanSemua }}) : formatRp({{ $bahanReal }})">Rp {{ number_format($bahanSemua) }}</strong></span>
+                                                <span class="text-[9px] sm:text-[10px] text-slate-400 font-semibold"
+                                                    x-text="(realisasiFilter === 'all' ? '{{ $pctBahanSemua }}' : '{{ $pctBahanReal }}') + '%'">{{ $pctBahanSemua }}%</span>
                                             </div>
                                             @if ($budgetBahan > 0)
                                                 <div class="h-1 bg-slate-200 rounded-full overflow-hidden mt-0.5">
-                                                    <div class="h-full bg-emerald-500 rounded-full"
-                                                        style="width: {{ $pctBahan }}%"></div>
+                                                    <div class="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                                                        :style="'width: ' + (realisasiFilter === 'all' ? '{{ $pctBahanSemua }}' : '{{ $pctBahanReal }}') + '%'"
+                                                        style="width: {{ $pctBahanSemua }}%"></div>
                                                 </div>
                                             @endif
                                         </div>
@@ -444,6 +469,7 @@
             return {
                 openFilter: false,
                 selectedProjectId: 'all',
+                realisasiFilter: 'all', // 'all' | 'real'
                 overall: data.overall || {},
                 projects: data.projects || {},
 
@@ -452,6 +478,27 @@
                         return this.overall;
                     }
                     return this.projects[this.selectedProjectId];
+                },
+
+                get currentRealisasiAmount() {
+                    if (this.realisasiFilter === 'real') {
+                        return this.currentStats.real_total || 0;
+                    }
+                    return this.currentStats.total_terpakai || 0;
+                },
+
+                get currentSisaPagu() {
+                    if (this.realisasiFilter === 'real') {
+                        return this.currentStats.sisa_pagu_real || 0;
+                    }
+                    return this.currentStats.sisa_pagu || 0;
+                },
+
+                get currentPersen() {
+                    if (this.realisasiFilter === 'real') {
+                        return this.currentStats.persen_real || 0;
+                    }
+                    return this.currentStats.persen_terpakai || 0;
                 },
 
                 formatRp(val) {
