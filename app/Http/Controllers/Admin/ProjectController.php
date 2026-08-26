@@ -145,10 +145,12 @@ class ProjectController extends Controller
             $weekDays[] = $weekStart->copy()->addDays($i);
         }
 
-        // Check if payroll already exists for this exact week
+        // Check if payroll already exists for this exact week (regular attendance-based payroll)
         $existingPayroll = Payroll::with('details')->where('project_id', $project->id)
             ->where('period_start', $weekStart->toDateString())
             ->where('period_end', $weekEnd->toDateString())
+            ->where('type', '!=', 'khusus')
+            ->where('include_attendance', true)
             ->first();
 
         // Fetch attendances for 7 days

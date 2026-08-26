@@ -47,9 +47,11 @@
             <div class="text-right">
                 <div class="text-xs font-bold text-slate-700">Periode Penggajian</div>
                 <div class="text-sm font-extrabold text-emerald-700 mt-0.5">
-                    {{ $payroll->period_start->translatedFormat('d M Y') }} —
-                    {{ $payroll->period_end->translatedFormat('d M Y') }}
+                    {{ $payroll->period_start->toDateString() === $payroll->period_end->toDateString() ? $payroll->period_start->translatedFormat('d M Y') : $payroll->period_start->translatedFormat('d M Y') . ' — ' . $payroll->period_end->translatedFormat('d M Y') }}
                 </div>
+                @if ($payroll->title)
+                    <div class="text-xs font-bold text-indigo-700 mt-0.5">{{ $payroll->title }}</div>
+                @endif
                 <div class="text-[11px] text-slate-400 mt-1">Dicetak: {{ now()->translatedFormat('d M Y H:i') }}</div>
             </div>
         </div>

@@ -7,14 +7,38 @@ use Illuminate\Database\Eloquent\Model;
 class Payroll extends Model
 {
     protected $fillable = [
-        'project_id', 'period_start', 'period_end', 'status', 'generated_by', 'generated_at',
+        'project_id', 'period_start', 'period_end', 'title', 'type', 'include_attendance', 'status', 'generated_by', 'generated_at',
     ];
 
     protected $casts = [
-        'period_start'  => 'date',
-        'period_end'    => 'date',
-        'generated_at'  => 'datetime',
+        'period_start'       => 'date',
+        'period_end'         => 'date',
+        'generated_at'       => 'datetime',
+        'include_attendance' => 'boolean',
     ];
+
+    public function isCustom(): bool
+    {
+        return $this->type === 'khusus' || !$this->include_attendance;
+    }
+
+    public function periodTitle(): string
+    {
+        return $this->title ?: ($this->isCustom() ? 'Payroll Khusus' : 'Payroll Mingguan');
+    }
+
+    public function displayName(): string
+    {
+        $dates = $this->period_start->toDateString() === $this->period_end->toDateString()
+            ? $this->period_start->translatedFormat('d M Y')
+            : $this->period_start->translatedFormat('d M') . ' — ' . $this->period_end->translatedFormat('d M Y');
+
+        if ($this->title) {
+            return $this->title . ' (' . $dates . ')';
+        }
+
+        return 'Periode ' . $dates;
+    }
 
     public function project()
     {

@@ -59,9 +59,15 @@
             <div class="flex justify-between">
                 <span class="text-slate-400 font-medium">Periode Penggajian</span>
                 <span class="font-semibold text-slate-700">
-                    {{ $payroll->period_start->format('d M Y') }} — {{ $payroll->period_end->format('d M Y') }}
+                    {{ $payroll->period_start->toDateString() === $payroll->period_end->toDateString() ? $payroll->period_start->format('d M Y') : $payroll->period_start->format('d M Y') . ' — ' . $payroll->period_end->format('d M Y') }}
                 </span>
             </div>
+            @if ($payroll->title)
+                <div class="flex justify-between">
+                    <span class="text-slate-400 font-medium">Keterangan / Keperluan</span>
+                    <span class="font-bold text-primary-700">{{ $payroll->title }}</span>
+                </div>
+            @endif
         </div>
 
         {{-- SECTION 1: Detail Periode Ini (Minggu Ini) --}}

@@ -30,57 +30,115 @@ class PayrollController extends Controller
     public function generate(Request $request, Project $project)
     {
         $request->validate([
-            'period_start' => 'required|date',
-            'period_end'   => 'required|date|after_or_equal:period_start',
+            'period_start'       => 'required|date',
+            'period_end'         => 'required|date|after_or_equal:period_start',
+            'payroll_type'       => 'nullable|in:mingguan,khusus',
+            'title'              => 'nullable|string|max:255',
+            'include_attendance' => 'nullable|boolean',
+            'selected_workers'   => 'nullable|array',
+            'custom_gross'       => 'nullable|array',
+            'custom_days'        => 'nullable|array',
+            'kasbon_deduction'   => 'nullable|array',
+            'other_deduction'    => 'nullable|array',
+            'other_deduction_reason' => 'nullable|array',
         ]);
 
         $start = Carbon::parse($request->period_start);
         $end   = Carbon::parse($request->period_end);
 
-        $existing = Payroll::where('project_id', $project->id)
-            ->where('period_start', $start->toDateString())
-            ->where('period_end', $end->toDateString())->first();
+        $payrollType = $request->input('payroll_type', 'mingguan');
+        if ($request->has('include_attendance')) {
+            $includeAttendance = $request->boolean('include_attendance');
+        } else {
+            $includeAttendance = ($payrollType !== 'khusus');
+        }
 
-        if ($existing) {
-            return back()->with('error', 'Minggu / periode ini sudah di-payroll! Tidak dapat membuat payroll ganda untuk periode yang sama.');
+        $title = trim($request->input('title', ''));
+        $title = $title !== '' ? $title : null;
+
+        // Cek duplikasi hanya untuk payroll reguler mingguan berbasis absensi
+        if ($payrollType === 'mingguan' && $includeAttendance) {
+            $existing = Payroll::where('project_id', $project->id)
+                ->where('period_start', $start->toDateString())
+                ->where('period_end', $end->toDateString())
+                ->where('type', 'mingguan')
+                ->where('include_attendance', true)
+                ->first();
+
+            if ($existing) {
+                return back()->with('error', 'Minggu / periode absensi ini sudah di-payroll! Tidak dapat membuat payroll mingguan ganda untuk periode yang sama.');
+            }
         }
 
         $payroll = Payroll::create([
-            'project_id'   => $project->id,
-            'period_start' => $start->toDateString(),
-            'period_end'   => $end->toDateString(),
-            'status'       => 'draft',
-            'generated_by' => auth()->id(),
-            'generated_at' => now(),
+            'project_id'         => $project->id,
+            'period_start'       => $start->toDateString(),
+            'period_end'         => $end->toDateString(),
+            'title'              => $title,
+            'type'               => $payrollType,
+            'include_attendance' => $includeAttendance,
+            'status'             => 'draft',
+            'generated_by'       => auth()->id(),
+            'generated_at'       => now(),
         ]);
 
-        $projectWorkers = $project->projectWorkers()->with('worker')->where('is_active', true)->get();
+        // Filter pekerja jika ada pilihan pekerja tertentu pada custom payroll
+        $selectedWorkers = $request->input('selected_workers');
+        $pwQuery = $project->projectWorkers()->with('worker')->where('is_active', true);
+        if ($selectedWorkers !== null && is_array($selectedWorkers) && count($selectedWorkers) > 0) {
+            $pwQuery->whereIn('worker_id', $selectedWorkers);
+        }
+        $projectWorkers = $pwQuery->get();
+
+        $customGrosses     = $request->input('custom_gross', []);
+        $customDays        = $request->input('custom_days', []);
+        $customDeductions  = $request->input('kasbon_deduction', []);
+        $otherDeductions   = $request->input('other_deduction', []);
+        $otherReasons      = $request->input('other_deduction_reason', []);
 
         foreach ($projectWorkers as $pw) {
             $worker = $pw->worker;
+            if (!$worker) continue;
 
-            $attendances = Attendance::where('worker_id', $worker->id)
-                ->where('project_id', $project->id)
-                ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
-                ->get();
-
-            // Hitung total hari hadir (untuk semua tipe gaji — tetap dicatat)
-            $totalHari = $attendances->where('status', 'hadir')->count()
-                + ($attendances->where('status', 'setengah_hari')->count() * 0.5);
-
-            // Hitung lemburan: gunakan overtime_rate_per_hour jika ada, fallback daily_rate/8
+            $totalHari = 0;
             $overtimeAmount = 0;
-            foreach ($attendances as $att) {
-                if ($att->overtime_hours > 0) {
-                    $ratePerHour = $att->overtime_rate_per_hour > 0
-                        ? $att->overtime_rate_per_hour
-                        : (int) round($worker->daily_rate / 8);
-                    $overtimeAmount += (int) ($att->overtime_hours * $ratePerHour);
+
+            if ($includeAttendance) {
+                $attendances = Attendance::where('worker_id', $worker->id)
+                    ->where('project_id', $project->id)
+                    ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                    ->get();
+
+                // Hitung total hari hadir dari rekap absensi
+                $totalHari = $attendances->where('status', 'hadir')->count()
+                    + ($attendances->where('status', 'setengah_hari')->count() * 0.5);
+
+                // Hitung lemburan
+                foreach ($attendances as $att) {
+                    if ($att->overtime_hours > 0) {
+                        $ratePerHour = $att->overtime_rate_per_hour > 0
+                            ? $att->overtime_rate_per_hour
+                            : (int) round($worker->daily_rate / 8);
+                        $overtimeAmount += (int) ($att->overtime_hours * $ratePerHour);
+                    }
                 }
+
+                $grossAmount = $worker->effectiveGross((float) $totalHari, $overtimeAmount);
+            } else {
+                // Payroll Khusus (Tanpa Absensi): Misal Upah Cor 1 Hari / Borongan Langsung
+                if (isset($customDays[$worker->id]) && is_numeric($customDays[$worker->id])) {
+                    $totalHari = (float) $customDays[$worker->id];
+                } else {
+                    $totalHari = 1.0;
+                }
+
+                $grossAmount = $worker->isHarian() ? (int) $worker->daily_rate : (int) ($worker->fixed_salary ?: 0);
             }
 
-            // Gross gaji berdasarkan tipe: harian dari absen, mingguan/bulanan tarif tetap
-            $grossAmount = $worker->effectiveGross((float) $totalHari, $overtimeAmount);
+            // Override nominal gross jika diisi manual di form
+            if (array_key_exists($worker->id, $customGrosses) && $customGrosses[$worker->id] !== null && $customGrosses[$worker->id] !== '') {
+                $grossAmount = max(0, (int) $customGrosses[$worker->id]);
+            }
 
             $pendingKasbons = Kasbon::where('worker_id', $worker->id)
                 ->where('project_id', $project->id)
@@ -88,25 +146,18 @@ class PayrollController extends Controller
                 ->with('payments')
                 ->get();
 
-            $customGrosses     = $request->input('custom_gross', []);
-            $customDeductions  = $request->input('kasbon_deduction', []);
-            $kasbonTotal       = $pendingKasbons->sum(fn($kb) => $kb->sisaKasbon());
+            $kasbonTotal = $pendingKasbons->sum(fn($kb) => $kb->sisaKasbon());
 
-            if (array_key_exists($worker->id, $customGrosses) && $customGrosses[$worker->id] !== null && $customGrosses[$worker->id] !== '') {
-                $grossAmount = max(0, (int) $customGrosses[$worker->id]);
-            }
-
+            // Untuk payroll khusus (misal cor bayar hari itu juga), default kasbon adalah 0 kecuali sengaja diisi
             if (array_key_exists($worker->id, $customDeductions) && $customDeductions[$worker->id] !== null && $customDeductions[$worker->id] !== '') {
                 $kasbonDeduction = min((int) $customDeductions[$worker->id], $kasbonTotal);
             } else {
-                $kasbonDeduction = min($grossAmount, $kasbonTotal);
+                $kasbonDeduction = $includeAttendance ? min($grossAmount, $kasbonTotal) : 0;
             }
 
             // Potongan gaji tambahan (opsional)
-            $otherDeductions = $request->input('other_deduction', []);
-            $otherReasons    = $request->input('other_deduction_reason', []);
-            $otherDeduction  = isset($otherDeductions[$worker->id]) ? (int) $otherDeductions[$worker->id] : 0;
-            $otherReason     = isset($otherReasons[$worker->id]) ? trim($otherReasons[$worker->id]) : null;
+            $otherDeduction = isset($otherDeductions[$worker->id]) ? (int) $otherDeductions[$worker->id] : 0;
+            $otherReason    = isset($otherReasons[$worker->id]) ? trim($otherReasons[$worker->id]) : null;
 
             $netAmount = max(0, $grossAmount - $kasbonDeduction - $otherDeduction);
 
@@ -124,39 +175,52 @@ class PayrollController extends Controller
                 'net_amount'             => $netAmount,
             ]);
 
-            // Catat pemotongan kasbon per-kasbon secara FIFO (terlama dulu)
-            $remainingDeduction = $kasbonDeduction;
-            $periodLabel = $start->format('d M Y') . ' – ' . $end->format('d M Y');
-            foreach ($pendingKasbons->sortBy('date') as $kb) {
-                if ($remainingDeduction <= 0) break;
+            // Catat pemotongan kasbon per-kasbon secara FIFO jika ada potongan kasbon
+            if ($kasbonDeduction > 0) {
+                $remainingDeduction = $kasbonDeduction;
+                $periodLabel = $title ? "{$title} ({$start->format('d M')} – {$end->format('d M Y')})" : $start->format('d M Y') . ' – ' . $end->format('d M Y');
+                foreach ($pendingKasbons->sortBy('date') as $kb) {
+                    if ($remainingDeduction <= 0) break;
 
-                $sisa = $kb->sisaKasbon();
-                if ($sisa <= 0) continue;
+                    $sisa = $kb->sisaKasbon();
+                    if ($sisa <= 0) continue;
 
-                $payAmount = min($remainingDeduction, $sisa);
+                    $payAmount = min($remainingDeduction, $sisa);
 
-                KasbonPayment::create([
-                    'kasbon_id'    => $kb->id,
-                    'payroll_id'   => $payroll->id,
-                    'payment_date' => $end->toDateString(),
-                    'amount'       => $payAmount,
-                    'notes'        => "Dipotong dari Payroll Periode {$periodLabel}",
-                ]);
+                    KasbonPayment::create([
+                        'kasbon_id'    => $kb->id,
+                        'payroll_id'   => $payroll->id,
+                        'payment_date' => $end->toDateString(),
+                        'amount'       => $payAmount,
+                        'notes'        => "Dipotong dari Payroll Periode {$periodLabel}",
+                    ]);
 
-                $kb->update(['deducted_in_payroll_id' => $payroll->id]);
-                // Unset cached relation agar updateStatus() baca data terbaru dari DB
-                $kb->unsetRelation('payments');
-                $kb->updateStatus();
+                    $kb->update(['deducted_in_payroll_id' => $payroll->id]);
+                    $kb->unsetRelation('payments');
+                    $kb->updateStatus();
 
-                $remainingDeduction -= $payAmount;
+                    $remainingDeduction -= $payAmount;
+                }
             }
+        }
+
+        // Tentukan redirect & pesan sukses berdasarkan tipe payroll
+        if (!$includeAttendance || $payrollType === 'khusus') {
+            $msg = $title
+                ? "Payroll Khusus '{$title}' ({$start->format('d M')} – {$end->format('d M Y')}) berhasil dibuat tanpa mempengaruhi absensi!"
+                : "Payroll Khusus (" . $start->format('d M') . ' – ' . $end->format('d M Y') . ") berhasil dibuat!";
+
+            return redirect()->route('admin.projects.show', [
+                'project' => $project,
+                'tab'     => 'payroll',
+            ])->with('success', $msg);
         }
 
         return redirect()->route('admin.projects.show', [
             'project'    => $project,
             'tab'        => 'absensi',
             'week_start' => $start->toDateString(),
-        ])->with('success', 'Payroll ' . $start->format('d M') . ' – ' . $end->format('d M Y') . ' berhasil digenerate!');
+        ])->with('success', 'Payroll ' . $start->format('d M') . ' – ' . $end->format('d M Y') . ' berhasil digenerate dari rekap absensi!');
     }
 
     public function updateStatus(Request $request, Project $project, Payroll $payroll)

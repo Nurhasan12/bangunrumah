@@ -13,15 +13,19 @@ return new class extends Migration
         DB::statement("UPDATE material_purchases SET rab_status = 'rab_awal' WHERE rab_status NOT IN ('rab_awal', 'belum_dianggarkan', 'pekerjaan_tambahan')");
 
         // 2. Modify enum definition in MySQL tables
-        DB::statement("ALTER TABLE work_items MODIFY COLUMN rab_status ENUM('rab_awal', 'belum_dianggarkan', 'pekerjaan_tambahan') NOT NULL DEFAULT 'rab_awal'");
-        DB::statement("ALTER TABLE materials MODIFY COLUMN rab_status ENUM('rab_awal', 'belum_dianggarkan', 'pekerjaan_tambahan') NOT NULL DEFAULT 'rab_awal'");
-        DB::statement("ALTER TABLE material_purchases MODIFY COLUMN rab_status ENUM('rab_awal', 'belum_dianggarkan', 'pekerjaan_tambahan') NOT NULL DEFAULT 'rab_awal'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE work_items MODIFY COLUMN rab_status ENUM('rab_awal', 'belum_dianggarkan', 'pekerjaan_tambahan') NOT NULL DEFAULT 'rab_awal'");
+            DB::statement("ALTER TABLE materials MODIFY COLUMN rab_status ENUM('rab_awal', 'belum_dianggarkan', 'pekerjaan_tambahan') NOT NULL DEFAULT 'rab_awal'");
+            DB::statement("ALTER TABLE material_purchases MODIFY COLUMN rab_status ENUM('rab_awal', 'belum_dianggarkan', 'pekerjaan_tambahan') NOT NULL DEFAULT 'rab_awal'");
+        }
     }
 
     public function down(): void
     {
-        DB::statement("ALTER TABLE work_items MODIFY COLUMN rab_status ENUM('rab_awal', 'belum_disepakati', 'pekerjaan_tambahan') NOT NULL DEFAULT 'rab_awal'");
-        DB::statement("ALTER TABLE materials MODIFY COLUMN rab_status ENUM('rab_awal', 'belum_disepakati', 'pekerjaan_tambahan') NOT NULL DEFAULT 'rab_awal'");
-        DB::statement("ALTER TABLE material_purchases MODIFY COLUMN rab_status ENUM('rab_awal', 'belum_disepakati', 'pekerjaan_tambahan') NOT NULL DEFAULT 'rab_awal'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE work_items MODIFY COLUMN rab_status ENUM('rab_awal', 'belum_disepakati', 'pekerjaan_tambahan') NOT NULL DEFAULT 'rab_awal'");
+            DB::statement("ALTER TABLE materials MODIFY COLUMN rab_status ENUM('rab_awal', 'belum_disepakati', 'pekerjaan_tambahan') NOT NULL DEFAULT 'rab_awal'");
+            DB::statement("ALTER TABLE material_purchases MODIFY COLUMN rab_status ENUM('rab_awal', 'belum_disepakati', 'pekerjaan_tambahan') NOT NULL DEFAULT 'rab_awal'");
+        }
     }
 };

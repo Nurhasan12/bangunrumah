@@ -151,8 +151,19 @@
                         @foreach ($payrolls as $p)
                             <tr>
                                 <td class="px-4 py-2.5 font-bold text-slate-800">
-                                    Periode {{ $p->period_start->translatedFormat('d M Y') }} —
-                                    {{ $p->period_end->translatedFormat('d M Y') }}
+                                    @if ($p->title)
+                                        <div class="text-indigo-950 font-bold flex items-center gap-1.5">
+                                            <span>{{ $p->title }}</span>
+                                            @if ($p->isCustom())
+                                                <span class="bg-indigo-100 text-indigo-700 text-[9px] font-extrabold px-1.5 py-0.5 rounded">KHUSUS</span>
+                                            @endif
+                                        </div>
+                                        <div class="text-[10px] text-slate-400 font-normal">
+                                            {{ $p->period_start->toDateString() === $p->period_end->toDateString() ? $p->period_start->translatedFormat('d M Y') : $p->period_start->translatedFormat('d M Y') . ' — ' . $p->period_end->translatedFormat('d M Y') }}
+                                        </div>
+                                    @else
+                                        Periode {{ $p->period_start->toDateString() === $p->period_end->toDateString() ? $p->period_start->translatedFormat('d M Y') : $p->period_start->translatedFormat('d M Y') . ' — ' . $p->period_end->translatedFormat('d M Y') }}
+                                    @endif
                                 </td>
                                 <td class="px-3 py-2.5 text-center text-slate-700">{{ $p->totalWorkers() }} Orang</td>
                                 <td class="px-3 py-2.5 text-right text-slate-700 font-medium">Rp

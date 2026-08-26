@@ -126,8 +126,11 @@ class WorkerController extends Controller
 
     public function destroy(Worker $worker)
     {
-        $worker->delete();
+        $workerName = $worker->name;
+        $worker->update(['is_active' => false]);
+        $worker->projectWorkers()->update(['is_active' => false]);
+        $worker->delete(); // Soft delete: records in payroll_details, kasbons, and attendances are 100% preserved
 
-        return back()->with('success', 'Pekerja berhasil dihapus.');
+        return back()->with('success', "Pekerja '{$workerName}' berhasil dihapus. Semua riwayat gaji, absensi, dan kasbon tetap tersimpan aman.");
     }
 }
