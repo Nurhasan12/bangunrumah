@@ -337,6 +337,26 @@
 
                                                 <div>
                                                     <label
+                                                        class="block text-xs font-semibold text-slate-600 mb-1.5">Jenis
+                                                        Gajian *</label>
+                                                    <select name="salary_type" required
+                                                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white">
+                                                        <option value="harian"
+                                                            {{ $w->salary_type === 'harian' ? 'selected' : '' }}>Harian
+                                                        </option>
+                                                        <option value="mingguan"
+                                                            {{ $w->salary_type === 'mingguan' ? 'selected' : '' }}>
+                                                            Mingguan
+                                                        </option>
+                                                        <option value="bulanan"
+                                                            {{ $w->salary_type === 'bulanan' ? 'selected' : '' }}>
+                                                            Bulanan</option>
+
+                                                    </select>
+                                                </div>
+
+                                                <div>
+                                                    <label
                                                         class="block text-xs font-semibold text-slate-600 mb-1.5">Upah
                                                         per Hari (Rp) *</label>
                                                     <input type="number" name="daily_rate"
