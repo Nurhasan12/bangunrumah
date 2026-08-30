@@ -537,31 +537,50 @@ class PayrollController extends Controller
         if ($amountToAllocate <= 0) return;
 
         if ($mode === 'manual' && !empty($manualAllocations)) {
-            // Untuk mode manual, user input = net amount (uang tunai yg dibayar).
-            // Kita tambahkan kasbon_deduction secara otomatis ke work item
-            // agar setelah kasbon rollback oleh adjustKasbonFundSourceOnPayment,
-            // total jasa_terpakai tetap balance (sama seperti mode otomatis).
-            $kasbon_deduction = (int) $detail->kasbon_deduction;
+            // Filter input manual yang bernilai > 0
+            $validAllocations = [];
             foreach ($manualAllocations as $workItemId => $amount) {
                 $amount = (int) $amount;
-                if ($amount <= 0) continue;
-
-                $workItem = WorkItem::whereHas('category', fn($q) => $q->where('project_id', $project->id))
-                    ->find($workItemId);
-
-                if ($workItem) {
-                    PayrollWorkItemAllocation::create([
-                        'payroll_detail_id' => $detail->id,
-                        'work_item_id'      => $workItem->id,
-                        'amount'            => $amount,
-                    ]);
-
-                    $workItem->increment('jasa_terpakai', $amount);
+                if ($amount > 0) {
+                    $validAllocations[$workItemId] = $amount;
                 }
             }
 
-            // Alokasikan kasbon_deduction ke work item (akan dicancel oleh kasbon rollback)
-            if ($kasbon_deduction > 0) {
+            $totalUserNetInput = array_sum($validAllocations);
+            $targetGross = (int) $detail->gross_amount;
+
+            if ($totalUserNetInput > 0 && $targetGross > 0) {
+                // Skalakan input Net dari user secara proporsional ke nominal Gross (Net + Potongan Kasbon),
+                // sehingga potongan kasbon otomatis ikut menempel di item-item pekerjaan yang dipilih oleh user.
+                $allocatedGrossSum = 0;
+                $keys = array_keys($validAllocations);
+                $lastKey = end($keys);
+
+                foreach ($validAllocations as $workItemId => $netAmount) {
+                    $workItem = WorkItem::whereHas('category', fn($q) => $q->where('project_id', $project->id))
+                        ->find($workItemId);
+
+                    if (!$workItem) continue;
+
+                    if ($workItemId === $lastKey) {
+                        $grossForThisItem = max(0, $targetGross - $allocatedGrossSum);
+                    } else {
+                        $grossForThisItem = (int) round(($netAmount / $totalUserNetInput) * $targetGross);
+                        $allocatedGrossSum += $grossForThisItem;
+                    }
+
+                    if ($grossForThisItem > 0) {
+                        PayrollWorkItemAllocation::create([
+                            'payroll_detail_id' => $detail->id,
+                            'work_item_id'      => $workItem->id,
+                            'amount'            => $grossForThisItem,
+                        ]);
+
+                        $workItem->increment('jasa_terpakai', $grossForThisItem);
+                    }
+                }
+            } elseif ($targetGross > 0) {
+                // Fallback jika user input net 0 (misal gaji habis untuk bayar kasbon)
                 $firstWorkItem = WorkItem::whereHas('category', fn($q) => $q->where('project_id', $project->id))
                     ->orderBy('sort_order')
                     ->first();
@@ -569,9 +588,9 @@ class PayrollController extends Controller
                     PayrollWorkItemAllocation::create([
                         'payroll_detail_id' => $detail->id,
                         'work_item_id'      => $firstWorkItem->id,
-                        'amount'            => $kasbon_deduction,
+                        'amount'            => $targetGross,
                     ]);
-                    $firstWorkItem->increment('jasa_terpakai', $kasbon_deduction);
+                    $firstWorkItem->increment('jasa_terpakai', $targetGross);
                 }
             }
         } else {
